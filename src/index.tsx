@@ -7,6 +7,15 @@ const app = new Hono()
 app.use('/api/*', cors())
 app.route('/api', api)
 
+// Inline favicon
+app.get('/favicon.svg', (c) => {
+  return c.body(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1a1f2e"/><path d="M16 4L4 12v16h8v-8h8v8h8V12L16 4z" fill="#c9a84c"/></svg>',
+    200,
+    { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public,max-age=86400' }
+  )
+})
+
 // Serve the main SPA
 app.get('/', (c) => {
   return c.html(`<!DOCTYPE html>
