@@ -3,8 +3,12 @@ import {
   seedProjects, seedTenders, seedSpecs, seedTeam, seedTasks, seedContacts,
   Project, TenderResponse, BuildingSpec, TeamMember, GanttTask, Contact, SpecSection
 } from '../data/store'
+import rssRouter from './rss'
 
 const api = new Hono()
+
+// Mount RSS sub-router
+api.route('/rss', rssRouter)
 
 // In-memory stores (initialized from seed data)
 let projects = [...seedProjects]

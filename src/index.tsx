@@ -108,6 +108,19 @@ app.get('/', (c) => {
     .gantt-row { display: flex; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.04); }
     .gantt-label { width: 280px; flex-shrink: 0; padding: 6px 12px; font-size: 12px; }
     .gantt-track { flex: 1; height: 44px; position: relative; }
+    .rss-card { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 10px; padding: 14px 16px; transition: border-color 0.2s; }
+    .rss-card:hover { border-color: var(--arch-accent); }
+    .rss-card.new-item { border-left: 3px solid var(--arch-accent); }
+    .tab-btn { padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; color: var(--arch-muted); background: transparent; }
+    .tab-btn.active { background: var(--arch-card); color: var(--arch-text); }
+    .tab-btn:hover:not(.active) { color: var(--arch-text); }
+    .source-card { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 10px; padding: 14px 16px; }
+    .source-card.disabled { opacity: 0.5; }
+    .source-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .feed-skeleton { background: linear-gradient(90deg, var(--arch-surface) 25%, var(--arch-border) 50%, var(--arch-surface) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 6px; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .keyword-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 11px; background: rgba(201,168,76,0.15); color: var(--arch-accent); border: 1px solid rgba(201,168,76,0.3); }
+    .cat-badge { display: inline-flex; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
   </style>
 </head>
 <body>
@@ -139,6 +152,9 @@ app.get('/', (c) => {
       
       <div class="nav-section">Carnet d'adresses</div>
       <div class="nav-item" onclick="showPage('contacts')"><i class="fas fa-address-book"></i> Contacts</div>
+
+      <div class="nav-section">Configuration</div>
+      <div class="nav-item" onclick="showPage('settings')"><i class="fas fa-cog"></i> Paramètres</div>
     </nav>
     <div class="p-4 border-t" style="border-color:var(--arch-border)">
       <div class="flex items-center gap-3">
@@ -191,6 +207,9 @@ app.get('/', (c) => {
 
       <!-- CONTACTS -->
       <div class="page" id="page-contacts"></div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="page-settings"></div>
     </div>
   </main>
 
@@ -204,7 +223,7 @@ app.get('/', (c) => {
   // STATE & UTILS
   // ============================================================
   let currentPage = 'dashboard';
-  let state = { projects: [], tenders: [], specs: [], team: [], tasks: [], contacts: [], stats: null };
+  let state = { projects: [], tenders: [], specs: [], team: [], tasks: [], contacts: [], stats: null, rssSources: [] };
   let charts = {};
 
   const API = '/api';
@@ -275,9 +294,10 @@ app.get('/', (c) => {
   function closeModal() { document.getElementById('modal-container').innerHTML = ''; }
 
   async function loadAll() {
-    const [p, te, sp, tm, ta, co, st] = await Promise.all([
+    const [p, te, sp, tm, ta, co, st, rs] = await Promise.all([
       ax.get('/projects'), ax.get('/tenders'), ax.get('/specs'),
-      ax.get('/team'), ax.get('/tasks'), ax.get('/contacts'), ax.get('/stats')
+      ax.get('/team'), ax.get('/tasks'), ax.get('/contacts'), ax.get('/stats'),
+      ax.get('/rss/sources')
     ]);
     state.projects = p.data.data;
     state.tenders = te.data.data;
@@ -286,6 +306,7 @@ app.get('/', (c) => {
     state.tasks = ta.data.data;
     state.contacts = co.data.data;
     state.stats = st.data.data;
+    state.rssSources = rs.data.data;
     updateReminderCount();
   }
 
@@ -310,7 +331,8 @@ app.get('/', (c) => {
       specs: ["Spécifications", "Créateur de CCTP et spécifications techniques"],
       gantt: ["Planning Gantt", "Planification et jalons des projets"],
       team: ["Équipe", "Membres de l'équipe de conception"],
-      contacts: ["Contacts", "Carnet d'adresses et partenaires"]
+      contacts: ["Contacts", "Carnet d'adresses et partenaires"],
+      settings: ["Paramètres", "Configuration des sources RSS et préférences"]
     };
     const [title, sub] = titles[page] || ['', ''];
     document.getElementById('page-title').textContent = title;
@@ -326,14 +348,16 @@ app.get('/', (c) => {
       specs: () => openSpecModal(),
       gantt: () => openTaskModal(),
       team: () => openTeamModal(),
-      contacts: () => openContactModal()
+      contacts: () => openContactModal(),
+      settings: () => openRssSourceModal()
     };
     (actions[currentPage] || (() => {}))();
   }
 
   const ADD_LABELS = {
     dashboard: 'Nouveau projet', projects: 'Nouveau projet', tenders: 'Nouvel A/O',
-    specs: 'Nouvelle spec', gantt: 'Nouvelle tâche', team: 'Nouveau membre', contacts: 'Nouveau contact'
+    specs: 'Nouvelle spec', gantt: 'Nouvelle tâche', team: 'Nouveau membre',
+    contacts: 'Nouveau contact', settings: 'Nouvelle source RSS'
   };
 
   function renderPage(page) {
@@ -344,7 +368,8 @@ app.get('/', (c) => {
       specs: renderSpecs,
       gantt: renderGantt,
       team: renderTeam,
-      contacts: renderContacts
+      contacts: renderContacts,
+      settings: renderSettings
     };
     document.getElementById('header-add-label').textContent = ADD_LABELS[page] || 'Nouveau';
     if (renders[page]) renders[page]();
@@ -678,9 +703,34 @@ app.get('/', (c) => {
   }
 
   // ============================================================
-  // TENDERS
+  // TENDERS  (avec onglets Mes A/O + Flux RSS)
   // ============================================================
+  let tenderTab = 'myao'; // 'myao' | 'rss'
+
   function renderTenders() {
+    const container = document.getElementById('page-tenders');
+    if (tenderTab === 'rss') {
+      renderTendersRss(container);
+    } else {
+      renderTendersMyAO(container);
+    }
+  }
+
+  function tenderTabHeader(active) {
+    return \`
+      <div class="flex items-center gap-1 mb-5 p-1 rounded-xl" style="background:var(--arch-surface);display:inline-flex">
+        <button class="tab-btn \${active==='myao'?'active':''}" onclick="tenderTab='myao';renderTenders()">
+          <i class="fas fa-file-contract mr-2"></i>Mes appels d'offres
+        </button>
+        <button class="tab-btn \${active==='rss'?'active':''}" onclick="tenderTab='rss';renderTenders()">
+          <i class="fas fa-rss mr-2" style="color:var(--arch-accent)"></i>Flux d'annonces RSS
+          <span class="ml-2 px-2 py-0.5 rounded-full text-xs font-bold" style="background:rgba(201,168,76,0.2);color:var(--arch-accent)">\${state.rssSources.filter(s=>s.active).length} actif(s)</span>
+        </button>
+      </div>
+    \`;
+  }
+
+  function renderTendersMyAO(container) {
     const cols = {
       draft: state.tenders.filter(t=>t.status==='draft'),
       submitted: state.tenders.filter(t=>t.status==='submitted'),
@@ -688,7 +738,7 @@ app.get('/', (c) => {
       won: state.tenders.filter(t=>t.status==='won'),
       lost: state.tenders.filter(t=>t.status==='lost')
     };
-    document.getElementById('page-tenders').innerHTML = \`
+    container.innerHTML = tenderTabHeader('myao') + \`
       <div class="flex justify-between items-center mb-5">
         <div class="flex gap-3">
           <div class="card-sm text-center px-4"><div class="text-xl font-bold" style="color:var(--arch-green)">\${cols.won.length}</div><div class="text-xs" style="color:var(--arch-muted)">Gagnés</div></div>
@@ -730,8 +780,259 @@ app.get('/', (c) => {
     \`;
   }
 
-  function openTenderModal(id = null) {
+  // ============================================================
+  // RSS FEED — Appels d'offres en ligne
+  // ============================================================
+  let rssFeedData = { items: [], loading: false, lastFetch: null, errors: [], sources: [] };
+  let rssFilterSource = '';
+  let rssSearchTerm = '';
+  let rssAutoRefresh = false;
+  let rssRefreshTimer = null;
+
+  const CAT_RSS_COLORS = {
+    boamp: '#3b82f6', ted: '#8b5cf6', 'marches-publics': '#2ec27e',
+    region: '#f97316', collectivite: '#c9a84c', autre: '#8892a4'
+  };
+  const CAT_RSS_LABELS = {
+    boamp: 'BOAMP', ted: 'TED / UE', 'marches-publics': 'Marchés pub.',
+    region: 'Région', collectivite: 'Collectivité', autre: 'Autre'
+  };
+
+  function renderTendersRss(container) {
+    const activeSources = state.rssSources.filter(s => s.active);
+    const items = rssFeedData.items;
+
+    // Apply filters
+    let displayed = items;
+    if (rssFilterSource) displayed = displayed.filter(i => i.sourceId === rssFilterSource);
+    if (rssSearchTerm) {
+      const q = rssSearchTerm.toLowerCase();
+      displayed = displayed.filter(i =>
+        i.title.toLowerCase().includes(q) ||
+        i.description.toLowerCase().includes(q) ||
+        i.location.toLowerCase().includes(q)
+      );
+    }
+
+    const lastFetchStr = rssFeedData.lastFetch
+      ? 'Mis à jour ' + new Date(rssFeedData.lastFetch).toLocaleString('fr-FR')
+      : 'Non chargé';
+
+    container.innerHTML = tenderTabHeader('rss') + \`
+      <!-- Toolbar -->
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="flex items-center gap-2 p-1 rounded-lg" style="background:var(--arch-surface)">
+          <button class="btn btn-sm \${rssFeedData.loading ? 'btn-secondary opacity-50' : 'btn-primary'}" onclick="loadRssFeed()" \${rssFeedData.loading?'disabled':''}>
+            <i class="fas fa-sync-alt \${rssFeedData.loading ? 'fa-spin' : ''}"></i>
+            \${rssFeedData.loading ? 'Chargement...' : 'Actualiser'}
+          </button>
+          <label class="flex items-center gap-2 px-3 text-xs cursor-pointer" style="color:var(--arch-muted)">
+            <input type="checkbox" \${rssAutoRefresh?'checked':''} onchange="toggleAutoRefresh(this.checked)">
+            Auto (5 min)
+          </label>
+        </div>
+        <select class="input-field" style="max-width:220px;flex:1" onchange="rssFilterSource=this.value;renderTenders()">
+          <option value="">Toutes les sources (\${activeSources.length})</option>
+          \${activeSources.map(s => \`<option value="\${s.id}" \${rssFilterSource===s.id?'selected':''}>\${s.name}</option>\`).join('')}
+        </select>
+        <input type="text" class="input-field" style="max-width:240px;flex:1" placeholder="Filtrer les annonces..."
+          value="\${rssSearchTerm}" oninput="rssSearchTerm=this.value;renderTenders()">
+        <div style="flex:1"></div>
+        <span class="text-xs" style="color:var(--arch-muted)">\${lastFetchStr}</span>
+        <button class="btn btn-secondary btn-sm" onclick="showPage('settings')">
+          <i class="fas fa-cog mr-1"></i> Sources
+        </button>
+      </div>
+
+      <!-- Erreurs éventuelles -->
+      \${rssFeedData.errors.length > 0 ? \`
+        <div class="mb-4 p-3 rounded-lg" style="background:rgba(224,82,82,0.1);border:1px solid rgba(224,82,82,0.3)">
+          <div class="flex items-center gap-2 mb-2">
+            <i class="fas fa-exclamation-triangle text-xs" style="color:var(--arch-red)"></i>
+            <span class="text-xs font-bold" style="color:var(--arch-red)">\${rssFeedData.errors.length} source(s) en erreur</span>
+          </div>
+          \${rssFeedData.errors.map(e => \`
+            <div class="text-xs" style="color:var(--arch-muted)">
+              <span class="font-medium" style="color:var(--arch-red)">\${e.source}</span> — \${e.error}
+            </div>
+          \`).join('')}
+        </div>
+      \` : ''}
+
+      <!-- Pas de sources actives -->
+      \${activeSources.length === 0 ? \`
+        <div class="card text-center py-16">
+          <i class="fas fa-rss text-5xl mb-4" style="color:var(--arch-border)"></i>
+          <h3 class="font-bold text-base mb-2">Aucune source RSS active</h3>
+          <p class="text-sm mb-4" style="color:var(--arch-muted)">Configurez vos sources d'annonces dans les paramètres pour recevoir les flux en temps réel.</p>
+          <button class="btn btn-primary" onclick="showPage('settings')"><i class="fas fa-cog mr-2"></i>Configurer les sources</button>
+        </div>
+      \` : rssFeedData.loading ? \`
+        <!-- Skeletons -->
+        <div class="grid gap-3">
+          \${[1,2,3,4,5].map(() => \`
+            <div class="rss-card" style="padding:16px">
+              <div class="flex gap-3 items-start">
+                <div class="feed-skeleton w-16 h-5 rounded flex-shrink-0"></div>
+                <div style="flex:1">
+                  <div class="feed-skeleton h-4 rounded mb-2" style="width:70%"></div>
+                  <div class="feed-skeleton h-3 rounded mb-1" style="width:100%"></div>
+                  <div class="feed-skeleton h-3 rounded" style="width:50%"></div>
+                </div>
+              </div>
+            </div>
+          \`).join('')}
+        </div>
+      \` : items.length === 0 ? \`
+        <div class="card text-center py-16">
+          <i class="fas fa-inbox text-5xl mb-4" style="color:var(--arch-border)"></i>
+          <h3 class="font-bold text-base mb-2">Aucune annonce chargée</h3>
+          <p class="text-sm mb-4" style="color:var(--arch-muted)">Cliquez sur "Actualiser" pour récupérer les dernières annonces.</p>
+          <button class="btn btn-primary" onclick="loadRssFeed()"><i class="fas fa-sync-alt mr-2"></i>Charger les annonces</button>
+        </div>
+      \` : \`
+        <!-- Stats bar -->
+        <div class="flex items-center gap-4 mb-4 text-xs" style="color:var(--arch-muted)">
+          <span><i class="fas fa-list mr-1"></i><strong style="color:var(--arch-text)">\${displayed.length}</strong> annonce(s)\${rssFilterSource||rssSearchTerm?' filtrées':''}</span>
+          \${rssFeedData.sources.map(s => \`
+            <span class="flex items-center gap-1">
+              <span class="source-dot" style="background:\${CAT_RSS_COLORS[state.rssSources.find(r=>r.id===s.id)?.category||'autre']||'#888'}"></span>
+              \${s.name}
+            </span>
+          \`).join('')}
+        </div>
+
+        <!-- Feed list -->
+        <div class="grid gap-3">
+          \${displayed.length === 0 ? \`
+            <div class="card text-center py-8">
+              <i class="fas fa-search text-3xl mb-2" style="color:var(--arch-border)"></i>
+              <p style="color:var(--arch-muted)">Aucun résultat pour votre recherche</p>
+            </div>
+          \` : displayed.map((item, idx) => {
+            const src = state.rssSources.find(s => s.id === item.sourceId);
+            const catColor = CAT_RSS_COLORS[src?.category||'autre'] || '#888';
+            const catLabel = CAT_RSS_LABELS[src?.category||'autre'] || 'Autre';
+            const isNew = item.pubDate && (Date.now() - new Date(item.pubDate).getTime()) < 86400000 * 3;
+            const pubAgo = item.pubDate ? formatPubAgo(item.pubDate) : '';
+            return \`
+              <div class="rss-card \${isNew ? 'new-item' : ''}" id="rss-item-\${idx}">
+                <div class="flex items-start gap-3">
+                  <!-- Source badge -->
+                  <div class="flex-shrink-0 mt-0.5">
+                    <span class="cat-badge" style="background:\${catColor}22;color:\${catColor};border:1px solid \${catColor}44">\${catLabel}</span>
+                  </div>
+                  <!-- Content -->
+                  <div style="flex:1;min-width:0">
+                    <div class="flex items-start justify-between gap-2 mb-1">
+                      <a href="\${item.link}" target="_blank" rel="noopener" class="font-semibold text-sm hover:underline" style="color:var(--arch-text);line-height:1.4">
+                        \${isNew ? '<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold mr-1" style="background:rgba(201,168,76,0.2);color:var(--arch-accent)">NOUVEAU</span>' : ''}
+                        \${item.title}
+                      </a>
+                      <div class="flex gap-2 flex-shrink-0">
+                        \${item.link ? \`<a href="\${item.link}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" title="Voir l'annonce"><i class="fas fa-external-link-alt"></i></a>\` : ''}
+                        <button class="btn btn-primary btn-sm" onclick="createTenderFromRss(\${idx})" title="Créer un A/O depuis cette annonce"><i class="fas fa-plus"></i></button>
+                      </div>
+                    </div>
+                    <p class="text-xs mb-2 leading-relaxed" style="color:var(--arch-muted)">\${item.description.substring(0, 200)}\${item.description.length > 200 ? '...' : ''}</p>
+                    <div class="flex flex-wrap items-center gap-3 text-xs" style="color:var(--arch-muted)">
+                      \${pubAgo ? \`<span><i class="fas fa-clock mr-1"></i>\${pubAgo}</span>\` : ''}
+                      \${item.location ? \`<span><i class="fas fa-map-marker-alt mr-1"></i>\${item.location}</span>\` : ''}
+                      \${item.budget ? \`<span><i class="fas fa-euro-sign mr-1" style="color:var(--arch-accent)"></i><strong style="color:var(--arch-accent)">\${item.budget}</strong></span>\` : ''}
+                      \${item.deadline ? \`<span><i class="fas fa-hourglass-half mr-1" style="color:var(--arch-red)"></i>Limite: \${formatDate(item.deadline)}</span>\` : ''}
+                      \${item.reference ? \`<span style="font-family:monospace;opacity:0.7">Réf: \${item.reference}</span>\` : ''}
+                      <span class="ml-auto" style="opacity:0.6">\${item.sourceName}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            \`;
+          }).join('')}
+        </div>
+      \`}
+    \`;
+
+    // Store items in closure for createTenderFromRss
+    window._rssDisplayedItems = displayed;
+  }
+
+  function formatPubAgo(dateStr) {
+    try {
+      const d = new Date(dateStr);
+      const diffMs = Date.now() - d.getTime();
+      const diffH = Math.floor(diffMs / 3600000);
+      if (diffH < 1) return "Il y a moins d'1h";
+      if (diffH < 24) return \`Il y a \${diffH}h\`;
+      const diffD = Math.floor(diffH / 24);
+      if (diffD === 1) return 'Hier';
+      if (diffD < 7) return \`Il y a \${diffD} jours\`;
+      return formatDate(dateStr);
+    } catch { return ''; }
+  }
+
+  async function loadRssFeed() {
+    if (rssFeedData.loading) return;
+    rssFeedData.loading = true;
+    renderTenders();
+
+    try {
+      const r = await ax.get('/rss/feed', { timeout: 30000 });
+      rssFeedData.items = r.data.data || [];
+      rssFeedData.errors = r.data.errors || [];
+      rssFeedData.sources = r.data.sources || [];
+      rssFeedData.lastFetch = r.data.fetchedAt;
+      // Refresh sources lastFetched
+      if (r.data.sources) {
+        r.data.sources.forEach(s => {
+          const idx = state.rssSources.findIndex(rs => rs.id === s.id);
+          if (idx !== -1) state.rssSources[idx].lastFetched = s.lastFetched;
+        });
+      }
+      showToast(\`\${rssFeedData.items.length} annonce(s) récupérée(s)\`);
+    } catch(e) {
+      rssFeedData.errors = [{ source: 'Global', error: e.message }];
+      showToast('Erreur lors du chargement du flux RSS', 'error');
+    } finally {
+      rssFeedData.loading = false;
+      renderTenders();
+    }
+  }
+
+  function toggleAutoRefresh(enabled) {
+    rssAutoRefresh = enabled;
+    if (rssRefreshTimer) clearInterval(rssRefreshTimer);
+    if (enabled) {
+      rssRefreshTimer = setInterval(() => {
+        if (currentPage === 'tenders' && tenderTab === 'rss') loadRssFeed();
+      }, 5 * 60 * 1000);
+      showToast('Actualisation automatique activée (5 min)');
+    }
+    renderTenders();
+  }
+
+  function createTenderFromRss(idx) {
+    const item = (window._rssDisplayedItems || [])[idx];
+    if (!item) return;
+    // Pre-fill tender modal with RSS data
+    const prefill = {
+      projectName: item.title.substring(0, 80),
+      client: item.sourceName,
+      notes: [
+        item.description.substring(0, 300),
+        item.reference ? 'Référence: ' + item.reference : '',
+        item.location ? 'Localisation: ' + item.location : '',
+        item.link ? 'Source: ' + item.link : ''
+      ].filter(Boolean).join('\\n'),
+      deadline: item.deadline || '',
+      status: 'draft'
+    };
+    openTenderModal(null, prefill);
+    showToast("Formulaire pré-rempli depuis l'annonce RSS");
+  }
+
+  function openTenderModal(id = null, prefill = null) {
     const t = id ? state.tenders.find(te => te.id === id) : null;
+    const pf = prefill || {};
     openModal(\`
       <div class="modal-overlay">
         <div class="modal">
@@ -740,20 +1041,20 @@ app.get('/', (c) => {
           <div class="modal-body">
             <form id="tender-form">
               <div class="grid gap-4" style="grid-template-columns:1fr 1fr">
-                <div style="grid-column:1/-1"><div class="label">Nom du projet *</div><input class="input-field" name="projectName" required value="\${t?.projectName||''}"></div>
-                <div style="grid-column:1/-1"><div class="label">Client *</div><input class="input-field" name="client" required value="\${t?.client||''}"></div>
+                <div style="grid-column:1/-1"><div class="label">Nom du projet *</div><input class="input-field" name="projectName" required value="\${t?.projectName||pf.projectName||''}"></div>
+                <div style="grid-column:1/-1"><div class="label">Client *</div><input class="input-field" name="client" required value="\${t?.client||pf.client||''}"></div>
                 <div><div class="label">Honoraires estimés (€)</div><input class="input-field" type="number" name="estimatedFee" value="\${t?.estimatedFee||''}"></div>
                 <div><div class="label">Nombre de concurrents</div><input class="input-field" type="number" name="competitorCount" value="\${t?.competitorCount||0}"></div>
-                <div><div class="label">Date limite</div><input class="input-field" type="date" name="deadline" value="\${formatDateInput(t?.deadline)}"></div>
+                <div><div class="label">Date limite</div><input class="input-field" type="date" name="deadline" value="\${formatDateInput(t?.deadline||pf.deadline)}"></div>
                 <div><div class="label">Date de soumission</div><input class="input-field" type="date" name="submissionDate" value="\${formatDateInput(t?.submissionDate)}"></div>
                 <div><div class="label">Statut</div><select class="input-field" name="status">
-                  \${['draft','submitted','pending','won','lost'].map(s=>\`<option value="\${s}" \${(t?.status||'draft')===s?'selected':''}>\${STATUS_LABELS[s]}</option>\`).join('')}
+                  \${['draft','submitted','pending','won','lost'].map(s=>\`<option value="\${s}" \${(t?.status||pf.status||'draft')===s?'selected':''}>\${STATUS_LABELS[s]}</option>\`).join('')}
                 </select></div>
                 <div><div class="label">Projet lié</div><select class="input-field" name="projectId">
                   <option value="">Aucun</option>
                   \${state.projects.map(p=>\`<option value="\${p.id}" \${t?.projectId===p.id?'selected':''}>\${p.name}</option>\`).join('')}
                 </select></div>
-                <div style="grid-column:1/-1"><div class="label">Notes</div><textarea class="input-field" name="notes">\${t?.notes||''}</textarea></div>
+                <div style="grid-column:1/-1"><div class="label">Notes</div><textarea class="input-field" name="notes">\${t?.notes||pf.notes||''}</textarea></div>
               </div>
             </form>
           </div>
@@ -1430,6 +1731,269 @@ app.get('/', (c) => {
     const r = await ax.get('/stats');
     state.stats = r.data.data;
     updateReminderCount();
+  }
+
+  // ============================================================
+  // SETTINGS — Gestion des sources RSS
+  // ============================================================
+  const CAT_RSS_COLORS_S = {
+    boamp: '#3b82f6', ted: '#8b5cf6', 'marches-publics': '#2ec27e',
+    region: '#f97316', collectivite: '#c9a84c', autre: '#8892a4'
+  };
+  const CAT_RSS_LABELS_S = {
+    boamp: 'BOAMP', ted: 'TED / UE', 'marches-publics': 'Marchés pub.',
+    region: 'Région', collectivite: 'Collectivité', autre: 'Autre'
+  };
+
+  function renderSettings() {
+    const sources = state.rssSources;
+    document.getElementById('page-settings').innerHTML = \`
+      <!-- Tabs -->
+      <div class="flex items-center gap-1 mb-6 p-1 rounded-xl" style="background:var(--arch-surface);display:inline-flex">
+        <button class="tab-btn active"><i class="fas fa-rss mr-2" style="color:var(--arch-accent)"></i>Sources RSS</button>
+      </div>
+
+      <!-- Header section -->
+      <div class="flex items-start justify-between mb-5 gap-4">
+        <div>
+          <h2 class="font-bold text-base mb-1">Sources de flux RSS</h2>
+          <p class="text-xs" style="color:var(--arch-muted)">
+            Configurez les sources d'annonces d'appels d'offres. Les flux actifs sont récupérés automatiquement dans l'onglet <strong>Flux d'annonces RSS</strong> des appels d'offres.
+          </p>
+        </div>
+        <button class="btn btn-primary flex-shrink-0" onclick="openRssSourceModal()">
+          <i class="fas fa-plus"></i> Nouvelle source
+        </button>
+      </div>
+
+      <!-- Info box -->
+      <div class="mb-5 p-3 rounded-lg flex items-start gap-3" style="background:rgba(74,144,217,0.08);border:1px solid rgba(74,144,217,0.25)">
+        <i class="fas fa-info-circle mt-0.5" style="color:#4a90d9;flex-shrink:0"></i>
+        <div class="text-xs" style="color:var(--arch-muted)">
+          <strong style="color:var(--arch-text)">Comment ça marche</strong> — Le serveur ArchiManager agit comme proxy pour récupérer les flux RSS des plateformes d'appels d'offres, en contournant les restrictions CORS des navigateurs. 
+          Les annonces sont filtrées selon vos mots-clés, puis affichées dans l'onglet <em>Flux d'annonces RSS</em>.
+          Vous pouvez convertir n'importe quelle annonce en appel d'offres d'un seul clic.
+        </div>
+      </div>
+
+      <!-- Sources list -->
+      <div class="grid gap-3">
+        \${sources.length === 0 ? \`
+          <div class="card text-center py-12">
+            <i class="fas fa-rss text-4xl mb-3" style="color:var(--arch-border)"></i>
+            <h3 class="font-bold mb-2">Aucune source configurée</h3>
+            <p class="text-sm mb-4" style="color:var(--arch-muted)">Ajoutez des sources RSS pour recevoir les annonces d'appels d'offres.</p>
+            <button class="btn btn-primary" onclick="openRssSourceModal()"><i class="fas fa-plus mr-2"></i>Ajouter une source</button>
+          </div>
+        \` : sources.map(src => {
+          const catColor = CAT_RSS_COLORS_S[src.category] || '#888';
+          const catLabel = CAT_RSS_LABELS_S[src.category] || 'Autre';
+          return \`
+            <div class="source-card \${src.active ? '' : 'disabled'}">
+              <div class="flex items-start gap-4">
+                <!-- Status indicator -->
+                <div class="flex flex-col items-center gap-2 pt-1 flex-shrink-0">
+                  <div class="source-dot" style="background:\${src.active ? catColor : '#3a4058'};box-shadow:\${src.active ? '0 0 8px '+catColor+'66' : 'none'}"></div>
+                </div>
+                <!-- Info -->
+                <div style="flex:1;min-width:0">
+                  <div class="flex items-center gap-2 flex-wrap mb-1">
+                    <span class="font-bold text-sm">\${src.name}</span>
+                    <span class="cat-badge" style="background:\${catColor}22;color:\${catColor};border:1px solid \${catColor}44">\${catLabel}</span>
+                    \${src.active
+                      ? '<span class="badge" style="background:rgba(46,194,126,0.15);color:#2ec27e;border:1px solid rgba(46,194,126,0.3)">Actif</span>'
+                      : '<span class="badge" style="background:rgba(136,146,164,0.15);color:#8892a4">Inactif</span>'}
+                  </div>
+                  <div class="text-xs mb-2 truncate" style="color:var(--arch-muted);font-family:monospace">\${src.url}</div>
+                  \${src.description ? \`<div class="text-xs mb-2" style="color:var(--arch-muted)">\${src.description}</div>\` : ''}
+                  <div class="flex flex-wrap items-center gap-3 text-xs" style="color:var(--arch-muted)">
+                    \${src.keywords.length > 0 ? \`
+                      <div class="flex flex-wrap gap-1">
+                        \${src.keywords.map(k => \`<span class="keyword-chip">\${k}</span>\`).join('')}
+                      </div>
+                    \` : '<span>Aucun filtre par mot-clé</span>'}
+                    \${src.lastFetched ? \`<span><i class="fas fa-clock mr-1"></i>Dernière récup: \${new Date(src.lastFetched).toLocaleString('fr-FR')}</span>\` : \`<span style="opacity:0.6">Jamais récupéré</span>\`}
+                  </div>
+                </div>
+                <!-- Actions -->
+                <div class="flex flex-col gap-2 flex-shrink-0">
+                  <button class="btn btn-secondary btn-sm" onclick="testRssSource('\${src.id}')" title="Tester la source">
+                    <i class="fas fa-vial"></i> Tester
+                  </button>
+                  <button class="btn btn-secondary btn-sm" onclick="openRssSourceModal('\${src.id}')">
+                    <i class="fas fa-edit"></i> Modifier
+                  </button>
+                  <button class="btn btn-sm \${src.active ? 'btn-danger' : ''}" style="\${!src.active ? 'background:rgba(46,194,126,0.15);color:#2ec27e;border:1px solid rgba(46,194,126,0.3)' : ''}" onclick="toggleRssSource('\${src.id}',\${!src.active})">
+                    <i class="fas fa-\${src.active ? 'pause' : 'play'}"></i> \${src.active ? 'Désactiver' : 'Activer'}
+                  </button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteRssSource('\${src.id}')">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          \`;
+        }).join('')}
+      </div>
+
+      <!-- Predefined sources suggestion -->
+      <div class="mt-6 card">
+        <h3 class="font-bold text-sm mb-3"><i class="fas fa-lightbulb mr-2" style="color:var(--arch-accent)"></i>Sources suggérées pour les marchés d'architecture</h3>
+        <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+          \${[
+            { name: 'BOAMP - Marchés publics', url: 'https://www.boamp.fr/avis/flux-rss/avis-de-marche', cat: 'boamp', desc: 'Bulletin officiel des marchés publics' },
+            { name: 'TED - UE Architecture', url: 'https://ted.europa.eu/api/v3.0/notices/search?q=architecture&format=RSS', cat: 'ted', desc: 'Journal officiel UE' },
+            { name: 'e-marchespublics.com', url: 'https://www.e-marchespublics.com/rss/ao', cat: 'marches-publics', desc: 'Plateforme nationale' },
+            { name: 'Achat Public', url: 'https://www.achatpublic.com/rss/avis', cat: 'marches-publics', desc: 'Annonces marchés publics' },
+          ].filter(s => !sources.find(existing => existing.url === s.url)).map(s => \`
+            <div class="flex items-center gap-3 p-3 rounded-lg" style="background:var(--arch-surface);border:1px solid var(--arch-border)">
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-bold truncate">\${s.name}</div>
+                <div class="text-xs truncate" style="color:var(--arch-muted)">\${s.desc}</div>
+              </div>
+              <button class="btn btn-secondary btn-sm flex-shrink-0" onclick="addSuggestedSource('\${s.name.replace(/'/g,'')}','\${s.url}','\${s.cat}','\${s.desc.replace(/'/g,'')}')">
+                <i class="fas fa-plus"></i>
+              </button>
+            </div>
+          \`).join('')}
+        </div>
+        \${sources.length >= 4 ? '<p class="text-xs mt-2" style="color:var(--arch-muted)">Toutes les sources suggérées sont déjà configurées.</p>' : ''}
+      </div>
+    \`;
+  }
+
+  function openRssSourceModal(id = null) {
+    const src = id ? state.rssSources.find(s => s.id === id) : null;
+    const cats = ['boamp','ted','marches-publics','region','collectivite','autre'];
+    openModal(\`
+      <div class="modal-overlay">
+        <div class="modal modal-lg">
+          <div class="modal-header">
+            <h2 class="font-bold text-lg">\${src ? 'Modifier la source RSS' : 'Nouvelle source RSS'}</h2>
+            <button onclick="closeModal()" class="btn btn-secondary btn-sm"><i class="fas fa-times"></i></button>
+          </div>
+          <div class="modal-body">
+            <form id="rss-source-form">
+              <div class="grid gap-4">
+                <div><div class="label">Nom de la source *</div>
+                  <input class="input-field" name="name" required placeholder="ex: BOAMP - Marchés publics" value="\${src?.name||''}">
+                </div>
+                <div><div class="label">URL du flux RSS *</div>
+                  <div class="flex gap-2">
+                    <input class="input-field" name="url" required placeholder="https://..." value="\${src?.url||''}">
+                    <button type="button" class="btn btn-secondary btn-sm flex-shrink-0" onclick="testRssSourceUrl()" style="white-space:nowrap">
+                      <i class="fas fa-vial mr-1"></i> Tester
+                    </button>
+                  </div>
+                  <div id="test-result" class="mt-2 text-xs" style="color:var(--arch-muted)"></div>
+                </div>
+                <div class="grid gap-4" style="grid-template-columns:1fr 1fr">
+                  <div><div class="label">Catégorie</div>
+                    <select class="input-field" name="category">
+                      \${cats.map(c => \`<option value="\${c}" \${(src?.category||'autre')===c?'selected':''}>\${CAT_RSS_LABELS_S[c]||c}</option>\`).join('')}
+                    </select>
+                  </div>
+                  <div class="flex items-center gap-3 pt-5">
+                    <input type="checkbox" id="rss-active-cb" name="active" \${(src?.active ?? true) ? 'checked' : ''}>
+                    <label for="rss-active-cb" class="label mb-0 cursor-pointer font-medium">Source active</label>
+                  </div>
+                </div>
+                <div><div class="label">Description</div>
+                  <input class="input-field" name="description" placeholder="Description optionnelle" value="\${src?.description||''}">
+                </div>
+                <div>
+                  <div class="label">Mots-clés de filtrage</div>
+                  <input class="input-field" name="keywords" placeholder="ex: architecture, maîtrise oeuvre, MOE (séparés par des virgules)" value="\${(src?.keywords||[]).join(', ')}">
+                  <div class="text-xs mt-1" style="color:var(--arch-muted)">Seules les annonces contenant ces mots seront affichées. Laissez vide pour tout afficher.</div>
+                </div>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal()">Annuler</button>
+            <button class="btn btn-primary" onclick="saveRssSource('\${id||''}')"><i class="fas fa-save"></i> Enregistrer</button>
+          </div>
+        </div>
+      </div>
+    \`);
+  }
+
+  async function testRssSourceUrl() {
+    const urlInput = document.querySelector('#rss-source-form [name=url]');
+    const resultDiv = document.getElementById('test-result');
+    if (!urlInput || !urlInput.value) { resultDiv.innerHTML = '<span style="color:var(--arch-red)">Veuillez saisir une URL</span>'; return; }
+    resultDiv.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Test en cours...';
+    try {
+      const r = await ax.post('/rss/test', { url: urlInput.value }, { timeout: 20000 });
+      if (r.data.valid) {
+        resultDiv.innerHTML = \`<i class="fas fa-check-circle mr-1" style="color:var(--arch-green)"></i><span style="color:var(--arch-green)">Flux valide — \${r.data.itemCount} annonce(s) — "\${r.data.feedTitle||'Sans titre'}"</span>\`;
+      } else {
+        resultDiv.innerHTML = \`<i class="fas fa-times-circle mr-1" style="color:var(--arch-red)"></i><span style="color:var(--arch-red)">Erreur: \${r.data.error}</span>\`;
+      }
+    } catch(e) {
+      resultDiv.innerHTML = \`<i class="fas fa-times-circle mr-1" style="color:var(--arch-red)"></i><span style="color:var(--arch-red)">Erreur réseau: \${e.message}</span>\`;
+    }
+  }
+
+  async function testRssSource(id) {
+    const src = state.rssSources.find(s => s.id === id);
+    if (!src) return;
+    showToast(\`Test de "\${src.name}"...\`, 'warning');
+    try {
+      const r = await ax.get('/rss/fetch/'+id, { timeout: 20000 });
+      showToast(\`\${r.data.total} annonce(s) récupérée(s) depuis "\${src.name}"\`);
+      // Update lastFetched
+      const idx = state.rssSources.findIndex(s => s.id === id);
+      if (idx !== -1) state.rssSources[idx].lastFetched = r.data.fetchedAt;
+      renderSettings();
+    } catch(e) {
+      const msg = e.response?.data?.error || e.message;
+      showToast(\`Erreur "\${src.name}": \${msg}\`, 'error');
+    }
+  }
+
+  async function saveRssSource(id) {
+    const form = document.getElementById('rss-source-form');
+    const data = Object.fromEntries(new FormData(form));
+    const active = form.querySelector('[name=active]')?.checked ?? true;
+    const keywords = data.keywords ? data.keywords.split(',').map(k => k.trim()).filter(Boolean) : [];
+    const payload = { ...data, active, keywords };
+    try {
+      if (id) {
+        const r = await ax.put('/rss/sources/'+id, payload);
+        state.rssSources = state.rssSources.map(s => s.id === id ? r.data.data : s);
+        showToast('Source modifiée');
+      } else {
+        const r = await ax.post('/rss/sources', payload);
+        state.rssSources.push(r.data.data);
+        showToast('Source ajoutée');
+      }
+      closeModal(); renderSettings();
+    } catch(e) { showToast('Erreur lors de la sauvegarde', 'error'); }
+  }
+
+  async function toggleRssSource(id, active) {
+    await ax.put('/rss/sources/'+id, { active });
+    state.rssSources = state.rssSources.map(s => s.id === id ? {...s, active} : s);
+    renderSettings();
+    showToast(active ? 'Source activée' : 'Source désactivée');
+  }
+
+  async function deleteRssSource(id) {
+    if (!confirm("Supprimer cette source RSS ?")) return;
+    await ax.delete('/rss/sources/'+id);
+    state.rssSources = state.rssSources.filter(s => s.id !== id);
+    renderSettings();
+    showToast('Source supprimée', 'warning');
+  }
+
+  async function addSuggestedSource(name, url, category, description) {
+    try {
+      const r = await ax.post('/rss/sources', { name, url, category, description, active: true, keywords: ['architecture', 'maîtrise oeuvre'] });
+      state.rssSources.push(r.data.data);
+      renderSettings();
+      showToast(\`Source "\${name}" ajoutée\`);
+    } catch(e) { showToast('Erreur', 'error'); }
   }
 
   // ============================================================
