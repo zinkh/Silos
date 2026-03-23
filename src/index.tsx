@@ -47,8 +47,35 @@ app.get('/', (c) => {
       --arch-text: #e8eaf0;
       --arch-muted: #8892a4;
     }
+    /* ===== LIGHT THEME ===== */
+    body.light {
+      --arch-dark: #f0f2f7;
+      --arch-darker: #e4e8f0;
+      --arch-surface: #ffffff;
+      --arch-card: #ffffff;
+      --arch-border: #d1d8e8;
+      --arch-accent: #b8922a;
+      --arch-accent2: #c9a84c;
+      --arch-blue: #2176c7;
+      --arch-green: #1a9e5e;
+      --arch-red: #c93a3a;
+      --arch-purple: #7c3aed;
+      --arch-text: #1e2433;
+      --arch-muted: #6b7a96;
+    }
+    body.light ::-webkit-scrollbar-track { background: #e4e8f0; }
+    body.light ::-webkit-scrollbar-thumb { background: #c0c8d8; }
+    body.light .modal-overlay { background: rgba(0,0,0,0.4); }
+    body.light select.input-field option { background: #ffffff; color: #1e2433; }
+    /* Theme switch button */
+    .theme-switch { display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; cursor:pointer; border:1px solid var(--arch-border); background:var(--arch-surface); color:var(--arch-muted); font-size:13px; transition:all 0.2s; }
+    .theme-switch:hover { border-color:var(--arch-accent); color:var(--arch-accent); }
+    .theme-switch .switch-track { width:34px; height:18px; border-radius:9px; background:var(--arch-border); position:relative; transition:background 0.2s; flex-shrink:0; }
+    .theme-switch .switch-thumb { width:14px; height:14px; border-radius:50%; background:var(--arch-muted); position:absolute; top:2px; left:2px; transition:all 0.2s; }
+    body.light .theme-switch .switch-track { background:var(--arch-accent); }
+    body.light .theme-switch .switch-thumb { left:18px; background:#fff; }
     * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--arch-darker); color: var(--arch-text); margin: 0; min-height: 100vh; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--arch-darker); color: var(--arch-text); margin: 0; min-height: 100vh; transition: background 0.3s, color 0.3s; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--arch-dark); }
     ::-webkit-scrollbar-thumb { background: var(--arch-border); border-radius: 3px; }
@@ -180,6 +207,12 @@ app.get('/', (c) => {
           <i class="fas fa-bell text-sm cursor-pointer" style="color:var(--arch-muted)" id="bell-icon"></i>
           <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-xs flex items-center justify-center font-bold" style="background:var(--arch-accent);color:#000" id="reminder-count">0</span>
         </div>
+        <!-- Theme switch -->
+        <button class="theme-switch" onclick="toggleTheme()" title="Basculer thème clair/sombre" id="theme-toggle-btn">
+          <i class="fas fa-sun text-xs" id="theme-icon"></i>
+          <div class="switch-track"><div class="switch-thumb"></div></div>
+          <span id="theme-label" class="hidden sm:inline">Clair</span>
+        </button>
         <button class="btn btn-primary btn-sm" id="header-add-btn" onclick="handleHeaderAdd()">
           <i class="fas fa-plus"></i> <span id="header-add-label">Nouveau</span>
         </button>
@@ -219,6 +252,41 @@ app.get('/', (c) => {
   <div id="toast-container"></div>
 
   <script>
+  // ============================================================
+  // THEME MANAGEMENT
+  // ============================================================
+  function initTheme() {
+    const saved = localStorage.getItem('arch-theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const isLight = saved ? saved === 'light' : !prefersDark;
+    if (isLight) {
+      document.body.classList.add('light');
+    } else {
+      document.body.classList.remove('light');
+    }
+    updateThemeUI();
+  }
+
+  function toggleTheme() {
+    const isLight = document.body.classList.toggle('light');
+    localStorage.setItem('arch-theme', isLight ? 'light' : 'dark');
+    updateThemeUI();
+    // Re-render current page to update chart colors
+    if (currentPage === 'dashboard') renderDashboard();
+  }
+
+  function updateThemeUI() {
+    const isLight = document.body.classList.contains('light');
+    const icon = document.getElementById('theme-icon');
+    const label = document.getElementById('theme-label');
+    if (icon) {
+      icon.className = isLight ? 'fas fa-moon text-xs' : 'fas fa-sun text-xs';
+    }
+    if (label) {
+      label.textContent = isLight ? 'Sombre' : 'Clair';
+    }
+  }
+
   // ============================================================
   // STATE & UTILS
   // ============================================================
@@ -526,10 +594,13 @@ app.get('/', (c) => {
       const labels = Object.keys(byStatus).filter(k => byStatus[k] > 0).map(k => STATUS_LABELS[k]||k);
       const data = Object.keys(byStatus).filter(k => byStatus[k] > 0).map(k => byStatus[k]);
       const colors = Object.keys(byStatus).filter(k => byStatus[k] > 0).map(k => STATUS_COLORS[k]||'#888');
+      const isLight = document.body.classList.contains('light');
+      const legendColor = isLight ? '#6b7a96' : '#8892a4';
+      const chartBg = isLight ? '#ffffff' : '#2d3347';
       charts.statusChart = new Chart(ctx, {
         type: 'doughnut',
-        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, borderRadius: 4 }] },
-        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#8892a4', font: { size: 11 }, padding: 8 } } }, cutout: '65%' }
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: chartBg, borderRadius: 4 }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: legendColor, font: { size: 11 }, padding: 8 } } }, cutout: '65%' }
       });
     }, 100);
   }
@@ -2000,6 +2071,7 @@ app.get('/', (c) => {
   // INIT
   // ============================================================
   (async () => {
+    initTheme();
     await loadAll();
     renderDashboard();
   })();
