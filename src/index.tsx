@@ -31,164 +31,399 @@ app.get('/', (c) => {
   <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/locale/fr.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    /* ============================================================
+       PLAINADMIN-INSPIRED THEME — Light mode by default
+    ============================================================ */
     :root {
-      --arch-dark: #1a1f2e;
-      --arch-darker: #0f1117;
-      --arch-surface: #242936;
-      --arch-card: #2d3347;
-      --arch-border: #3a4058;
-      --arch-accent: #c9a84c;
-      --arch-accent2: #e8c97a;
-      --arch-blue: #4a90d9;
-      --arch-green: #2ec27e;
-      --arch-red: #e05252;
-      --arch-purple: #8b5cf6;
-      --arch-text: #e8eaf0;
-      --arch-muted: #8892a4;
+      /* Layout */
+      --arch-darker:  #f3f7fd;   /* page bg */
+      --arch-dark:    #ffffff;   /* sidebar bg */
+      --arch-surface: #f8faff;   /* inputs, hover bg */
+      --arch-card:    #ffffff;   /* card bg */
+      --arch-border:  #e8edf6;   /* borders */
+      /* Accent — PlainAdmin indigo */
+      --arch-accent:  #4a6cf7;
+      --arch-accent2: #6a85f9;
+      /* Semantic */
+      --arch-blue:    #4a6cf7;
+      --arch-green:   #13c296;
+      --arch-red:     #f87171;
+      --arch-orange:  #f59e0b;
+      --arch-purple:  #8b5cf6;
+      /* Text */
+      --arch-text:    #1d2430;
+      --arch-muted:   #7a8499;
+      /* Shadow token */
+      --arch-shadow:  0 1px 3px rgba(74,108,247,.08), 0 4px 16px rgba(74,108,247,.06);
+      --arch-shadow-md: 0 4px 24px rgba(74,108,247,.12);
     }
-    /* ===== LIGHT THEME ===== */
-    body.light {
-      --arch-dark: #f0f2f7;
-      --arch-darker: #e4e8f0;
-      --arch-surface: #ffffff;
-      --arch-card: #ffffff;
-      --arch-border: #d1d8e8;
-      --arch-accent: #b8922a;
-      --arch-accent2: #c9a84c;
-      --arch-blue: #2176c7;
-      --arch-green: #1a9e5e;
-      --arch-red: #c93a3a;
-      --arch-purple: #7c3aed;
-      --arch-text: #1e2433;
-      --arch-muted: #6b7a96;
+
+    /* ===== DARK THEME ===== */
+    body.dark {
+      --arch-darker:  #111827;
+      --arch-dark:    #1e2635;
+      --arch-surface: #243044;
+      --arch-card:    #1e2635;
+      --arch-border:  #2d3a50;
+      --arch-accent:  #6a85f9;
+      --arch-accent2: #8da0fb;
+      --arch-blue:    #6a85f9;
+      --arch-green:   #13c296;
+      --arch-red:     #f87171;
+      --arch-orange:  #fbbf24;
+      --arch-purple:  #a78bfa;
+      --arch-text:    #e8edf6;
+      --arch-muted:   #8a96b0;
+      --arch-shadow:  0 1px 3px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.2);
+      --arch-shadow-md: 0 4px 24px rgba(0,0,0,.35);
     }
-    body.light ::-webkit-scrollbar-track { background: #e4e8f0; }
-    body.light ::-webkit-scrollbar-thumb { background: #c0c8d8; }
-    body.light .modal-overlay { background: rgba(0,0,0,0.4); }
-    body.light select.input-field option { background: #ffffff; color: #1e2433; }
-    /* Theme switch button */
-    .theme-switch { display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; cursor:pointer; border:1px solid var(--arch-border); background:var(--arch-surface); color:var(--arch-muted); font-size:13px; transition:all 0.2s; }
-    .theme-switch:hover { border-color:var(--arch-accent); color:var(--arch-accent); }
-    .theme-switch .switch-track { width:34px; height:18px; border-radius:9px; background:var(--arch-border); position:relative; transition:background 0.2s; flex-shrink:0; }
-    .theme-switch .switch-thumb { width:14px; height:14px; border-radius:50%; background:var(--arch-muted); position:absolute; top:2px; left:2px; transition:all 0.2s; }
-    body.light .theme-switch .switch-track { background:var(--arch-accent); }
-    body.light .theme-switch .switch-thumb { left:18px; background:#fff; }
-    * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--arch-darker); color: var(--arch-text); margin: 0; min-height: 100vh; transition: background 0.3s, color 0.3s; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: var(--arch-dark); }
-    ::-webkit-scrollbar-thumb { background: var(--arch-border); border-radius: 3px; }
-    .sidebar { background: var(--arch-dark); border-right: 1px solid var(--arch-border); width: 260px; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 100; transition: transform 0.3s; }
-    .main-content { margin-left: 260px; min-height: 100vh; }
-    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 8px; cursor: pointer; transition: all 0.2s; color: var(--arch-muted); margin: 2px 8px; font-size: 14px; }
+    body.dark ::-webkit-scrollbar-track { background: #111827; }
+    body.dark ::-webkit-scrollbar-thumb { background: #2d3a50; }
+    body.dark .modal-overlay          { background: rgba(0,0,0,.6); }
+    body.dark select.input-field option { background: #1e2635; color: #e8edf6; }
+    body.dark .table-row:hover        { background: rgba(255,255,255,.03); }
+
+    /* ===== BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--arch-darker);
+      color: var(--arch-text);
+      margin: 0; min-height: 100vh;
+      font-size: 14px; line-height: 1.6;
+      transition: background .25s, color .25s;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--arch-darker); }
+    ::-webkit-scrollbar-thumb { background: var(--arch-border); border-radius: 99px; }
+
+    /* ===== LAYOUT ===== */
+    .sidebar {
+      background: var(--arch-dark);
+      border-right: 1px solid var(--arch-border);
+      width: 250px; min-height: 100vh;
+      position: fixed; left: 0; top: 0; z-index: 100;
+      transition: transform .3s, background .25s, border-color .25s;
+      box-shadow: var(--arch-shadow);
+    }
+    .main-content { margin-left: 250px; min-height: 100vh; }
+
+    /* ===== SIDEBAR NAV ===== */
+    .nav-section {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.2px; color: var(--arch-muted);
+      padding: 20px 20px 6px; margin-top: 4px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 16px; border-radius: 6px; cursor: pointer;
+      transition: all .18s; color: var(--arch-muted);
+      margin: 1px 10px; font-size: 13.5px; font-weight: 500;
+      position: relative;
+    }
+    .nav-item i { width: 17px; text-align: center; font-size: 13px; }
     .nav-item:hover { background: var(--arch-surface); color: var(--arch-text); }
-    .nav-item.active { background: rgba(201,168,76,0.15); color: var(--arch-accent); border-left: 3px solid var(--arch-accent); margin-left: 5px; }
-    .nav-item i { width: 18px; text-align: center; }
-    .card { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 12px; padding: 20px; }
-    .card-sm { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 10px; padding: 14px; }
-    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
-    .btn-primary { background: var(--arch-accent); color: #1a1200; }
-    .btn-primary:hover { background: var(--arch-accent2); }
-    .btn-secondary { background: var(--arch-surface); color: var(--arch-text); border: 1px solid var(--arch-border); }
+    .nav-item.active {
+      background: rgba(74,108,247,.1);
+      color: var(--arch-accent);
+      font-weight: 600;
+    }
+    .nav-item.active::before {
+      content: ''; position: absolute; left: -10px; top: 50%;
+      transform: translateY(-50%);
+      width: 3px; height: 60%; border-radius: 0 3px 3px 0;
+      background: var(--arch-accent);
+    }
+
+    /* ===== HEADER ===== */
+    .main-header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--arch-dark);
+      border-bottom: 1px solid var(--arch-border);
+      padding: 0 24px; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: var(--arch-shadow);
+      transition: background .25s, border-color .25s;
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--arch-card);
+      border: 1px solid var(--arch-border);
+      border-radius: 10px; padding: 22px;
+      box-shadow: var(--arch-shadow);
+      transition: background .25s, border-color .25s, box-shadow .25s;
+    }
+    .card:hover { box-shadow: var(--arch-shadow-md); }
+    .card-sm {
+      background: var(--arch-card);
+      border: 1px solid var(--arch-border);
+      border-radius: 8px; padding: 14px;
+      box-shadow: var(--arch-shadow);
+      transition: background .25s, border-color .25s;
+    }
+    .stat-card {
+      background: var(--arch-card);
+      border: 1px solid var(--arch-border);
+      border-radius: 10px; padding: 20px;
+      box-shadow: var(--arch-shadow);
+      transition: all .2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--arch-shadow-md); }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 18px; border-radius: 6px;
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      border: none; transition: all .18s; white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--arch-accent); color: #ffffff;
+      box-shadow: 0 4px 12px rgba(74,108,247,.35);
+    }
+    .btn-primary:hover {
+      background: var(--arch-accent2);
+      box-shadow: 0 6px 16px rgba(74,108,247,.45);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: var(--arch-surface); color: var(--arch-text);
+      border: 1px solid var(--arch-border);
+    }
     .btn-secondary:hover { background: var(--arch-border); }
-    .btn-danger { background: rgba(224,82,82,0.15); color: var(--arch-red); border: 1px solid rgba(224,82,82,0.3); }
-    .btn-danger:hover { background: rgba(224,82,82,0.25); }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
-    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-    .input-field { background: var(--arch-surface); border: 1px solid var(--arch-border); border-radius: 8px; padding: 8px 12px; color: var(--arch-text); font-size: 13px; width: 100%; outline: none; transition: border 0.2s; }
-    .input-field:focus { border-color: var(--arch-accent); }
+    .btn-danger {
+      background: rgba(248,113,113,.12); color: var(--arch-red);
+      border: 1px solid rgba(248,113,113,.3);
+    }
+    .btn-danger:hover { background: rgba(248,113,113,.22); }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+    /* ===== BADGES ===== */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .5px;
+    }
+
+    /* ===== INPUTS ===== */
+    .input-field {
+      background: var(--arch-surface);
+      border: 1.5px solid var(--arch-border);
+      border-radius: 6px; padding: 9px 13px;
+      color: var(--arch-text); font-size: 13px;
+      width: 100%; outline: none;
+      transition: border .18s, box-shadow .18s;
+      font-family: inherit;
+    }
+    .input-field:focus {
+      border-color: var(--arch-accent);
+      box-shadow: 0 0 0 3px rgba(74,108,247,.15);
+    }
     .input-field::placeholder { color: var(--arch-muted); }
-    select.input-field option { background: var(--arch-surface); }
+    select.input-field option { background: var(--arch-surface); color: var(--arch-text); }
     textarea.input-field { resize: vertical; min-height: 80px; }
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    .modal { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 16px; width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; }
-    .modal-lg { max-width: 900px; }
-    .modal-header { padding: 20px 24px 0; display: flex; justify-content: space-between; align-items: center; }
-    .modal-body { padding: 20px 24px; }
-    .modal-footer { padding: 0 24px 20px; display: flex; gap: 10px; justify-content: flex-end; }
-    .stat-card { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 12px; padding: 18px; }
-    .gantt-bar { height: 32px; border-radius: 4px; position: absolute; opacity: 0.85; cursor: pointer; transition: opacity 0.2s; display: flex; align-items: center; padding: 0 8px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; }
-    .gantt-bar:hover { opacity: 1; }
-    .progress-bar { height: 4px; background: var(--arch-border); border-radius: 2px; overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
-    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: var(--arch-surface); color: var(--arch-muted); border: 1px solid var(--arch-border); }
-    .avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
-    .table-row { border-bottom: 1px solid var(--arch-border); }
-    .table-row:hover { background: rgba(255,255,255,0.02); }
+    .label { font-size: 12px; color: var(--arch-muted); font-weight: 500; margin-bottom: 5px; display: block; }
+
+    /* ===== MODALS ===== */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(15,23,42,.45);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal {
+      background: var(--arch-card);
+      border: 1px solid var(--arch-border);
+      border-radius: 12px; width: 100%; max-width: 640px;
+      max-height: 90vh; overflow-y: auto;
+      box-shadow: var(--arch-shadow-md);
+    }
+    .modal-lg  { max-width: 900px; }
+    .modal-header { padding: 22px 26px 0; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body   { padding: 20px 26px; }
+    .modal-footer { padding: 0 26px 22px; display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* ===== TOASTS ===== */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--arch-card);
+      border: 1px solid var(--arch-border);
+      border-radius: 8px; padding: 13px 22px;
+      font-size: 13px; z-index: 9999;
+      animation: slideIn .3s ease;
+      max-width: 340px;
+      box-shadow: var(--arch-shadow-md);
+    }
+    @keyframes slideIn { from { transform: translateX(110px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* ===== MISC ===== */
+    .progress-bar  { height: 5px; background: var(--arch-border); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 99px; transition: width .3s; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 4px; font-size: 11px;
+      background: var(--arch-surface); color: var(--arch-muted);
+      border: 1px solid var(--arch-border);
+    }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .divider       { border: none; border-top: 1px solid var(--arch-border); margin: 16px 0; }
     .section-title { font-size: 18px; font-weight: 700; color: var(--arch-text); }
-    .label { font-size: 12px; color: var(--arch-muted); font-weight: 500; margin-bottom: 4px; }
-    .divider { border: none; border-top: 1px solid var(--arch-border); margin: 16px 0; }
-    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 10px; padding: 12px 20px; font-size: 13px; z-index: 9999; animation: slideIn 0.3s ease; max-width: 320px; }
-    @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .table-row     { border-bottom: 1px solid var(--arch-border); }
+    .table-row:hover { background: var(--arch-surface); }
+
+    /* ===== GANTT ===== */
     .gantt-container { overflow-x: auto; }
-    .gantt-grid { position: relative; }
+    .gantt-grid      { position: relative; }
+    .gantt-row       { display: flex; align-items: center; border-bottom: 1px solid var(--arch-border); }
+    .gantt-label     { width: 280px; flex-shrink: 0; padding: 6px 12px; font-size: 12px; }
+    .gantt-track     { flex: 1; height: 44px; position: relative; }
+    .gantt-bar {
+      height: 30px; border-radius: 5px; position: absolute;
+      opacity: .88; cursor: pointer; transition: opacity .18s;
+      display: flex; align-items: center; padding: 0 8px;
+      font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden;
+    }
+    .gantt-bar:hover { opacity: 1; }
     .milestone-diamond { width: 16px; height: 16px; background: var(--arch-accent); transform: rotate(45deg); border: 2px solid #fff; }
-    .spinner { width: 24px; height: 24px; border: 3px solid var(--arch-border); border-top-color: var(--arch-accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .nav-section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--arch-muted); padding: 8px 16px 4px; margin-top: 8px; }
-    .page { display: none; animation: fadeIn 0.2s ease; }
-    .page.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-    .reminder-badge { background: rgba(201,168,76,0.2); color: var(--arch-accent); }
-    .spec-section { background: var(--arch-surface); border: 1px solid var(--arch-border); border-radius: 8px; padding: 14px; margin-bottom: 10px; }
-    .gantt-row { display: flex; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.04); }
-    .gantt-label { width: 280px; flex-shrink: 0; padding: 6px 12px; font-size: 12px; }
-    .gantt-track { flex: 1; height: 44px; position: relative; }
-    .rss-card { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 10px; padding: 14px 16px; transition: border-color 0.2s; }
-    .rss-card:hover { border-color: var(--arch-accent); }
+
+    /* ===== RSS / FEED ===== */
+    .rss-card { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 8px; padding: 14px 16px; transition: border-color .18s, box-shadow .18s; }
+    .rss-card:hover { border-color: var(--arch-accent); box-shadow: var(--arch-shadow); }
     .rss-card.new-item { border-left: 3px solid var(--arch-accent); }
-    .tab-btn { padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; color: var(--arch-muted); background: transparent; }
-    .tab-btn.active { background: var(--arch-card); color: var(--arch-text); }
-    .tab-btn:hover:not(.active) { color: var(--arch-text); }
-    .source-card { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 10px; padding: 14px 16px; }
-    .source-card.disabled { opacity: 0.5; }
+    .source-card { background: var(--arch-card); border: 1px solid var(--arch-border); border-radius: 8px; padding: 14px 16px; }
+    .source-card.disabled { opacity: .5; }
     .source-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .feed-skeleton { background: linear-gradient(90deg, var(--arch-surface) 25%, var(--arch-border) 50%, var(--arch-surface) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 6px; }
+    .feed-skeleton {
+      background: linear-gradient(90deg, var(--arch-surface) 25%, var(--arch-border) 50%, var(--arch-surface) 75%);
+      background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 6px;
+    }
     @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-    .keyword-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 11px; background: rgba(201,168,76,0.15); color: var(--arch-accent); border: 1px solid rgba(201,168,76,0.3); }
-    .cat-badge { display: inline-flex; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .keyword-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 99px; font-size: 11px;
+      background: rgba(74,108,247,.1); color: var(--arch-accent);
+      border: 1px solid rgba(74,108,247,.25);
+    }
+    .cat-badge {
+      display: inline-flex; padding: 2px 8px; border-radius: 4px;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+    }
+
+    /* ===== TABS ===== */
+    .tab-btn {
+      padding: 8px 18px; border-radius: 6px; font-size: 13px;
+      font-weight: 600; cursor: pointer; border: none;
+      transition: all .18s; color: var(--arch-muted); background: transparent;
+    }
+    .tab-btn.active { background: var(--arch-card); color: var(--arch-accent); box-shadow: var(--arch-shadow); }
+    .tab-btn:hover:not(.active) { color: var(--arch-text); background: var(--arch-surface); }
+
+    /* ===== SPEC ===== */
+    .spec-section { background: var(--arch-surface); border: 1px solid var(--arch-border); border-radius: 8px; padding: 14px; margin-bottom: 10px; }
+    .reminder-badge { background: rgba(74,108,247,.1); color: var(--arch-accent); }
+
+    /* ===== SPINNER ===== */
+    .spinner { width: 24px; height: 24px; border: 3px solid var(--arch-border); border-top-color: var(--arch-accent); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== PAGES ===== */
+    .page { display: none; animation: fadeIn .2s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+    /* ===== THEME SWITCH ===== */
+    .theme-switch {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+      border: 1.5px solid var(--arch-border);
+      background: var(--arch-surface); color: var(--arch-muted);
+      font-size: 12.5px; transition: all .18s;
+    }
+    .theme-switch:hover { border-color: var(--arch-accent); color: var(--arch-accent); }
+    .switch-track {
+      width: 34px; height: 18px; border-radius: 99px;
+      background: var(--arch-border); position: relative;
+      transition: background .2s; flex-shrink: 0;
+    }
+    .switch-thumb {
+      width: 13px; height: 13px; border-radius: 50%;
+      background: #fff; position: absolute; top: 2.5px; left: 2.5px;
+      transition: all .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+    }
+    body.dark .switch-track { background: var(--arch-accent); }
+    body.dark .switch-thumb { left: 18px; }
   </style>
 </head>
 <body>
   <!-- Sidebar -->
   <aside class="sidebar flex flex-col" id="sidebar">
-    <div class="p-5 border-b" style="border-color:var(--arch-border)">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:var(--arch-accent)">
-          <i class="fas fa-drafting-compass text-black text-base"></i>
-        </div>
-        <div>
-          <div class="font-bold text-sm" style="color:var(--arch-accent)">ArchiManager</div>
-          <div class="text-xs" style="color:var(--arch-muted)">Gestion d'agence</div>
-        </div>
+    <!-- Logo -->
+    <div class="flex items-center gap-3 px-5 py-5" style="border-bottom:1px solid var(--arch-border)">
+      <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+           style="background:var(--arch-accent);box-shadow:0 4px 12px rgba(74,108,247,.4)">
+        <i class="fas fa-drafting-compass" style="color:#fff;font-size:15px"></i>
+      </div>
+      <div>
+        <div class="font-bold text-sm" style="color:var(--arch-text)">ArchiManager</div>
+        <div style="font-size:11px;color:var(--arch-muted)">Gestion d'agence</div>
       </div>
     </div>
-    <nav class="flex-1 py-3 overflow-y-auto">
+
+    <!-- Nav -->
+    <nav class="flex-1 py-2 overflow-y-auto">
       <div class="nav-section">Vue d'ensemble</div>
-      <div class="nav-item active" onclick="showPage('dashboard')"><i class="fas fa-chart-pie"></i> Tableau de bord</div>
-      
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <i class="fas fa-th-large"></i> Tableau de bord
+      </div>
+
       <div class="nav-section">Projets & Affaires</div>
-      <div class="nav-item" onclick="showPage('projects')"><i class="fas fa-building"></i> Projets</div>
-      <div class="nav-item" onclick="showPage('tenders')"><i class="fas fa-file-contract"></i> Appels d'offres</div>
-      <div class="nav-item" onclick="showPage('specs')"><i class="fas fa-clipboard-list"></i> Spécifications</div>
-      
+      <div class="nav-item" onclick="showPage('projects')">
+        <i class="fas fa-building"></i> Projets
+      </div>
+      <div class="nav-item" onclick="showPage('tenders')">
+        <i class="fas fa-file-contract"></i> Appels d'offres
+      </div>
+      <div class="nav-item" onclick="showPage('specs')">
+        <i class="fas fa-clipboard-list"></i> Spécifications
+      </div>
+
       <div class="nav-section">Planning & Équipe</div>
-      <div class="nav-item" onclick="showPage('gantt')"><i class="fas fa-calendar-alt"></i> Planning Gantt</div>
-      <div class="nav-item" onclick="showPage('team')"><i class="fas fa-users"></i> Équipe</div>
-      
+      <div class="nav-item" onclick="showPage('gantt')">
+        <i class="fas fa-calendar-alt"></i> Planning Gantt
+      </div>
+      <div class="nav-item" onclick="showPage('team')">
+        <i class="fas fa-users"></i> Équipe
+      </div>
+
       <div class="nav-section">Carnet d'adresses</div>
-      <div class="nav-item" onclick="showPage('contacts')"><i class="fas fa-address-book"></i> Contacts</div>
+      <div class="nav-item" onclick="showPage('contacts')">
+        <i class="fas fa-address-book"></i> Contacts
+      </div>
 
       <div class="nav-section">Configuration</div>
-      <div class="nav-item" onclick="showPage('settings')"><i class="fas fa-cog"></i> Paramètres</div>
+      <div class="nav-item" onclick="showPage('settings')">
+        <i class="fas fa-cog"></i> Paramètres
+      </div>
     </nav>
-    <div class="p-4 border-t" style="border-color:var(--arch-border)">
+
+    <!-- User footer -->
+    <div class="px-4 py-4" style="border-top:1px solid var(--arch-border)">
       <div class="flex items-center gap-3">
-        <div class="avatar" style="background:rgba(201,168,76,0.2);color:var(--arch-accent)">SA</div>
-        <div>
-          <div class="text-xs font-semibold">Sophie Archambault</div>
-          <div class="text-xs" style="color:var(--arch-muted)">Architecte Principale</div>
+        <div class="avatar flex-shrink-0 text-xs font-bold"
+             style="background:rgba(74,108,247,.15);color:var(--arch-accent);width:36px;height:36px">SA</div>
+        <div class="min-w-0">
+          <div class="text-xs font-semibold truncate">Sophie Archambault</div>
+          <div style="font-size:11px;color:var(--arch-muted)">Architecte Principale</div>
         </div>
       </div>
     </div>
@@ -197,29 +432,37 @@ app.get('/', (c) => {
   <!-- Main Content -->
   <main class="main-content">
     <!-- Header -->
-    <header class="sticky top-0 z-50 px-6 py-3 flex items-center justify-between" style="background:var(--arch-darker);border-bottom:1px solid var(--arch-border)">
+    <header class="main-header">
+      <!-- Page title -->
       <div>
-        <h1 class="text-lg font-bold" id="page-title">Tableau de bord</h1>
-        <p class="text-xs" style="color:var(--arch-muted)" id="page-subtitle">Vue d'ensemble de l'agence</p>
+        <h1 class="font-bold" style="font-size:16px;margin:0" id="page-title">Tableau de bord</h1>
+        <p style="font-size:12px;color:var(--arch-muted);margin:0" id="page-subtitle">Vue d'ensemble de l'agence</p>
       </div>
+      <!-- Right controls -->
       <div class="flex items-center gap-3">
+        <!-- Bell -->
         <div class="relative">
-          <i class="fas fa-bell text-sm cursor-pointer" style="color:var(--arch-muted)" id="bell-icon"></i>
-          <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-xs flex items-center justify-center font-bold" style="background:var(--arch-accent);color:#000" id="reminder-count">0</span>
+          <div class="flex items-center justify-center cursor-pointer"
+               style="width:36px;height:36px;border-radius:6px;background:var(--arch-surface);border:1.5px solid var(--arch-border)">
+            <i class="fas fa-bell" style="color:var(--arch-muted);font-size:14px" id="bell-icon"></i>
+          </div>
+          <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-xs flex items-center justify-center font-bold"
+                style="background:var(--arch-accent);color:#fff;font-size:10px" id="reminder-count">0</span>
         </div>
         <!-- Theme switch -->
-        <button class="theme-switch" onclick="toggleTheme()" title="Basculer thème clair/sombre" id="theme-toggle-btn">
-          <i class="fas fa-sun text-xs" id="theme-icon"></i>
+        <button class="theme-switch" onclick="toggleTheme()" title="Basculer thème clair/sombre">
+          <i id="theme-icon" class="fas fa-moon" style="font-size:12px"></i>
           <div class="switch-track"><div class="switch-thumb"></div></div>
-          <span id="theme-label" class="hidden sm:inline">Clair</span>
+          <span id="theme-label" style="font-size:12px">Sombre</span>
         </button>
-        <button class="btn btn-primary btn-sm" id="header-add-btn" onclick="handleHeaderAdd()">
+        <!-- Add button -->
+        <button class="btn btn-primary btn-sm" onclick="handleHeaderAdd()">
           <i class="fas fa-plus"></i> <span id="header-add-label">Nouveau</span>
         </button>
       </div>
     </header>
 
-    <div class="p-6">
+    <div style="padding:24px 28px">
       <!-- DASHBOARD -->
       <div class="page active" id="page-dashboard"></div>
 
@@ -258,33 +501,29 @@ app.get('/', (c) => {
   function initTheme() {
     const saved = localStorage.getItem('arch-theme');
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const isLight = saved ? saved === 'light' : !prefersDark;
-    if (isLight) {
-      document.body.classList.add('light');
+    // Default = light (PlainAdmin style). Dark only if explicitly saved or system prefers dark.
+    const isDark = saved ? saved === 'dark' : prefersDark;
+    if (isDark) {
+      document.body.classList.add('dark');
     } else {
-      document.body.classList.remove('light');
+      document.body.classList.remove('dark');
     }
     updateThemeUI();
   }
 
   function toggleTheme() {
-    const isLight = document.body.classList.toggle('light');
-    localStorage.setItem('arch-theme', isLight ? 'light' : 'dark');
+    const isDark = document.body.classList.toggle('dark');
+    localStorage.setItem('arch-theme', isDark ? 'dark' : 'light');
     updateThemeUI();
-    // Re-render current page to update chart colors
     if (currentPage === 'dashboard') renderDashboard();
   }
 
   function updateThemeUI() {
-    const isLight = document.body.classList.contains('light');
-    const icon = document.getElementById('theme-icon');
+    const isDark = document.body.classList.contains('dark');
+    const icon  = document.getElementById('theme-icon');
     const label = document.getElementById('theme-label');
-    if (icon) {
-      icon.className = isLight ? 'fas fa-moon text-xs' : 'fas fa-sun text-xs';
-    }
-    if (label) {
-      label.textContent = isLight ? 'Sombre' : 'Clair';
-    }
+    if (icon)  icon.className  = isDark ? 'fas fa-sun' : 'fas fa-moon';
+    if (label) label.textContent = isDark ? 'Clair' : 'Sombre';
   }
 
   // ============================================================
@@ -312,13 +551,13 @@ app.get('/', (c) => {
   function formatDateInput(d) { if (!d) return ''; return d.substring(0, 10); }
   
   const STATUS_COLORS = {
-    prospect: '#8892a4', tender: '#f59e0b', design: '#4a90d9', permits: '#8b5cf6',
-    construction: '#f97316', completed: '#2ec27e', archived: '#8892a4',
-    draft: '#8892a4', submitted: '#4a90d9', won: '#2ec27e', lost: '#e05252', pending: '#f59e0b',
-    'not-started': '#8892a4', 'in-progress': '#4a90d9', delayed: '#e05252', 'on-hold': '#f59e0b',
-    approved: '#2ec27e', review: '#4a90d9', issued: '#8b5cf6',
-    available: '#2ec27e', busy: '#f97316', 'on-leave': '#8892a4',
-    client: '#4a90d9', contractor: '#f97316', consultant: '#8b5cf6', supplier: '#2ec27e', authority: '#c9a84c', other: '#8892a4'
+    prospect: '#7a8499', tender: '#f59e0b', design: '#4a6cf7', permits: '#8b5cf6',
+    construction: '#f97316', completed: '#13c296', archived: '#7a8499',
+    draft: '#7a8499', submitted: '#4a6cf7', won: '#13c296', lost: '#f87171', pending: '#f59e0b',
+    'not-started': '#7a8499', 'in-progress': '#4a6cf7', delayed: '#f87171', 'on-hold': '#f59e0b',
+    approved: '#13c296', review: '#4a6cf7', issued: '#8b5cf6',
+    available: '#13c296', busy: '#f97316', 'on-leave': '#7a8499',
+    client: '#4a6cf7', contractor: '#f97316', consultant: '#8b5cf6', supplier: '#13c296', authority: '#f59e0b', other: '#7a8499'
   };
 
   const STATUS_LABELS = {
@@ -532,7 +771,7 @@ app.get('/', (c) => {
             \${upcomingReminders.length === 0 ? '<p class="text-xs" style="color:var(--arch-muted)">Aucun rappel dans les 14 prochains jours</p>' :
               upcomingReminders.map(t => \`
                 <div class="flex items-start gap-3 mb-3">
-                  <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(201,168,76,0.15)">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(74,108,247,0.12)">
                     <i class="fas fa-\${t.milestone?'diamond':'clock'} text-xs" style="color:var(--arch-accent)"></i>
                   </div>
                   <div>
@@ -594,9 +833,9 @@ app.get('/', (c) => {
       const labels = Object.keys(byStatus).filter(k => byStatus[k] > 0).map(k => STATUS_LABELS[k]||k);
       const data = Object.keys(byStatus).filter(k => byStatus[k] > 0).map(k => byStatus[k]);
       const colors = Object.keys(byStatus).filter(k => byStatus[k] > 0).map(k => STATUS_COLORS[k]||'#888');
-      const isLight = document.body.classList.contains('light');
-      const legendColor = isLight ? '#6b7a96' : '#8892a4';
-      const chartBg = isLight ? '#ffffff' : '#2d3347';
+      const isDark = document.body.classList.contains('dark');
+      const legendColor = isDark ? '#8a96b0' : '#7a8499';
+      const chartBg     = isDark ? '#1e2635' : '#ffffff';
       charts.statusChart = new Chart(ctx, {
         type: 'doughnut',
         data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: chartBg, borderRadius: 4 }] },
@@ -795,7 +1034,7 @@ app.get('/', (c) => {
         </button>
         <button class="tab-btn \${active==='rss'?'active':''}" onclick="tenderTab='rss';renderTenders()">
           <i class="fas fa-rss mr-2" style="color:var(--arch-accent)"></i>Flux d'annonces RSS
-          <span class="ml-2 px-2 py-0.5 rounded-full text-xs font-bold" style="background:rgba(201,168,76,0.2);color:var(--arch-accent)">\${state.rssSources.filter(s=>s.active).length} actif(s)</span>
+          <span class="ml-2 px-2 py-0.5 rounded-full text-xs font-bold" style="background:rgba(74,108,247,0.12);color:var(--arch-accent)">\${state.rssSources.filter(s=>s.active).length} actif(s)</span>
         </button>
       </div>
     \`;
@@ -997,7 +1236,7 @@ app.get('/', (c) => {
                   <div style="flex:1;min-width:0">
                     <div class="flex items-start justify-between gap-2 mb-1">
                       <a href="\${item.link}" target="_blank" rel="noopener" class="font-semibold text-sm hover:underline" style="color:var(--arch-text);line-height:1.4">
-                        \${isNew ? '<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold mr-1" style="background:rgba(201,168,76,0.2);color:var(--arch-accent)">NOUVEAU</span>' : ''}
+                        \${isNew ? '<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold mr-1" style="background:rgba(74,108,247,0.12);color:var(--arch-accent)">NOUVEAU</span>' : ''}
                         \${item.title}
                       </a>
                       <div class="flex gap-2 flex-shrink-0">
@@ -1500,7 +1739,7 @@ app.get('/', (c) => {
           \${state.projects.map(p=>\`<option value="\${p.id}" \${ganttProjectFilter===p.id?'selected':''}>\${p.name}</option>\`).join('')}
         </select>
         <div style="flex:1"></div>
-        \${upcomingReminders.length > 0 ? \`<div class="flex items-center gap-2 px-3 py-2 rounded" style="background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.3)">
+        \${upcomingReminders.length > 0 ? \`<div class="flex items-center gap-2 px-3 py-2 rounded" style="background:rgba(74,108,247,0.08);border:1px solid rgba(74,108,247,0.25)">
           <i class="fas fa-bell text-xs" style="color:var(--arch-accent)"></i>
           <span class="text-xs" style="color:var(--arch-accent)">\${upcomingReminders.length} rappel(s) ce mois</span>
         </div>\` : ''}
@@ -1508,12 +1747,12 @@ app.get('/', (c) => {
       </div>
 
       \${upcomingReminders.length > 0 ? \`
-        <div class="card mb-5" style="border-color:rgba(201,168,76,0.3)">
+        <div class="card mb-5" style="border-color:rgba(74,108,247,0.25)">
           <h3 class="font-bold text-sm mb-3" style="color:var(--arch-accent)"><i class="fas fa-bell mr-2"></i>Rappels et jalons</h3>
           <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
             \${upcomingReminders.map(t => \`
               <div class="flex items-start gap-3 p-2 rounded" style="background:var(--arch-surface)">
-                <div class="w-7 h-7 rounded flex items-center justify-center flex-shrink-0 mt-0.5" style="background:rgba(201,168,76,0.2)">
+                <div class="w-7 h-7 rounded flex items-center justify-center flex-shrink-0 mt-0.5" style="background:rgba(74,108,247,0.12)">
                   <i class="fas fa-\${t.milestone?'gem':'clock'} text-xs" style="color:var(--arch-accent)"></i>
                 </div>
                 <div class="flex-1 min-w-0">
