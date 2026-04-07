@@ -1,0 +1,49 @@
+{
+  "name": "ArchiManager — Gestion d'Agence",
+  "short_name": "ArchiManager",
+  "description": "Application de gestion d'agence d'architecture : projets, appels d'offres, planning Gantt, équipe et contacts.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f7fd",
+  "theme_color": "#4a6cf7",
+  "lang": "fr",
+  "orientation": "any",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tableau de bord",
+      "url": "/?page=dashboard",
+      "description": "Ouvrir le tableau de bord"
+    },
+    {
+      "name": "Projets",
+      "url": "/?page=projects",
+      "description": "Gérer les projets"
+    },
+    {
+      "name": "Planning",
+      "url": "/?page=gantt",
+      "description": "Voir le planning Gantt"
+    }
+  ]
+}

@@ -7,13 +7,114 @@ const app = new Hono()
 app.use('/api/*', cors())
 app.route('/api', api)
 
-// Inline favicon
+// ── Favicon ──────────────────────────────────────────────────
 app.get('/favicon.svg', (c) => {
   return c.body(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1a1f2e"/><path d="M16 4L4 12v16h8v-8h8v8h8V12L16 4z" fill="#c9a84c"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#4a6cf7"/><path d="M16 4L4 12v16h8v-8h8v8h8V12L16 4z" fill="#ffffff"/></svg>',
     200,
     { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public,max-age=86400' }
   )
+})
+
+// ── PWA Manifest ─────────────────────────────────────────────
+app.get('/manifest.json', (c) => {
+  return c.json({
+    name: "ArchiManager — Gestion d'Agence",
+    short_name: "ArchiManager",
+    description: "Gestion d'agence d'architecture : projets, A/O, planning, équipe, contacts.",
+    start_url: "/",
+    display: "standalone",
+    background_color: "#f3f7fd",
+    theme_color: "#4a6cf7",
+    lang: "fr",
+    orientation: "any",
+    categories: ["business", "productivity"],
+    icons: [
+      { src: "/favicon.svg", type: "image/svg+xml", sizes: "any", purpose: "any maskable" }
+    ],
+    shortcuts: [
+      { name: "Tableau de bord", url: "/", description: "Ouvrir le tableau de bord" },
+      { name: "Projets",         url: "/?page=projects", description: "Gérer les projets" },
+      { name: "Planning Gantt",  url: "/?page=gantt",    description: "Voir le planning" }
+    ]
+  }, { headers: { 'Cache-Control': 'public,max-age=3600' } })
+})
+
+// ── Service Worker ────────────────────────────────────────────
+app.get('/sw.js', (c) => {
+  const sw = `
+// ArchiManager — Service Worker v1
+const CACHE_VER    = 'archimanager-v1';
+const CACHE_STATIC = CACHE_VER + '-static';
+const CACHE_API    = CACHE_VER + '-api';
+const CACHE_CDN    = CACHE_VER + '-cdn';
+
+const PRECACHE = ['/', '/favicon.svg', '/manifest.json'];
+const CDN_HOSTS = ['cdn.tailwindcss.com','cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE_STATIC).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(
+      keys.filter(k => k.startsWith('archimanager-') && !k.startsWith(CACHE_VER)).map(k => caches.delete(k))
+    )).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (!url.protocol.startsWith('http')) return;
+  if (CDN_HOSTS.some(h => url.hostname.includes(h))) { e.respondWith(cacheFirst(e.request, CACHE_CDN)); return; }
+  if (url.pathname.startsWith('/api/'))               { e.respondWith(networkFirst(e.request, CACHE_API)); return; }
+  e.respondWith(networkFirstWithFallback(e.request, CACHE_STATIC));
+});
+
+async function cacheFirst(req, name) {
+  const hit = await caches.match(req);
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res.ok) (await caches.open(name)).put(req, res.clone());
+    return res;
+  } catch { return new Response('Indisponible hors-ligne', {status:503}); }
+}
+
+async function networkFirst(req, name) {
+  const cache = await caches.open(name);
+  try {
+    const res = await fetch(req);
+    if (res.ok) cache.put(req, res.clone());
+    return res;
+  } catch {
+    const hit = await cache.match(req);
+    return hit || new Response(JSON.stringify({error:'Hors-ligne',offline:true}),
+      {status:503, headers:{'Content-Type':'application/json'}});
+  }
+}
+
+async function networkFirstWithFallback(req, name) {
+  const cache = await caches.open(name);
+  try {
+    const res = await fetch(req);
+    if (res.ok) cache.put(req, res.clone());
+    return res;
+  } catch {
+    const hit = await cache.match(req) || await cache.match('/');
+    return hit || new Response('<h1>ArchiManager — Hors-ligne</h1>',
+      {status:200, headers:{'Content-Type':'text/html; charset=utf-8'}});
+  }
+}
+
+self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
+`;
+  return c.body(sw, 200, {
+    'Content-Type': 'application/javascript; charset=utf-8',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    'Service-Worker-Allowed': '/'
+  })
 })
 
 // Serve the main SPA
@@ -25,6 +126,11 @@ app.get('/', (c) => {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ArchiManager — Gestion d'Agence d'Architecture</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#4a6cf7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ArchiManager" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
@@ -493,6 +599,24 @@ app.get('/', (c) => {
   <div id="modal-container"></div>
   <!-- Toast Container -->
   <div id="toast-container"></div>
+
+  <!-- Offline Banner -->
+  <div id="offline-banner" style="
+    display:none; position:fixed; top:0; left:0; right:0; z-index:9998;
+    background:#f87171; color:#fff; text-align:center;
+    padding:10px 16px; font-size:13px; font-weight:600;
+    box-shadow:0 2px 8px rgba(248,113,113,.4);
+    animation: slideDown .3s ease;
+  ">
+    <i class="fas fa-wifi-slash mr-2"></i>
+    Mode hors-ligne — Les données affichées proviennent du cache local.
+    <span id="offline-reconnect" style="margin-left:12px;text-decoration:underline;cursor:pointer" onclick="window.location.reload()">Réessayer</span>
+  </div>
+  <style>
+    @keyframes slideDown { from { transform:translateY(-100%); } to { transform:none; } }
+    body.offline .main-content { padding-top: 42px; }
+    #offline-banner.visible { display:block; }
+  </style>
 
   <script>
   // ============================================================
@@ -2305,6 +2429,58 @@ app.get('/', (c) => {
       showToast(\`Source "\${name}" ajoutée\`);
     } catch(e) { showToast('Erreur', 'error'); }
   }
+
+  // ============================================================
+  // PWA — Service Worker Registration
+  // ============================================================
+  (function registerSW() {
+    if (!('serviceWorker' in navigator)) return;
+    window.addEventListener('load', async () => {
+      try {
+        const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        console.log('[SW] Enregistré :', reg.scope);
+
+        // Détection mise à jour disponible
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          newWorker?.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              showToast('Mise à jour disponible — rechargez la page pour l\'appliquer', 'warning');
+            }
+          });
+        });
+      } catch (err) {
+        console.warn('[SW] Échec enregistrement :', err);
+      }
+    });
+  })();
+
+  // ============================================================
+  // OFFLINE DETECTION
+  // ============================================================
+  (function setupOfflineDetection() {
+    const banner = document.getElementById('offline-banner');
+
+    function setOffline(isOffline) {
+      if (!banner) return;
+      if (isOffline) {
+        banner.classList.add('visible');
+        document.body.classList.add('offline');
+      } else {
+        banner.classList.remove('visible');
+        document.body.classList.remove('offline');
+        // Recharger les données dès le retour en ligne
+        loadAll().then(() => renderPage(currentPage)).catch(() => {});
+        showToast('Connexion rétablie — données actualisées', 'success');
+      }
+    }
+
+    window.addEventListener('offline', () => setOffline(true));
+    window.addEventListener('online',  () => setOffline(false));
+
+    // État initial
+    if (!navigator.onLine) setOffline(true);
+  })();
 
   // ============================================================
   // INIT
