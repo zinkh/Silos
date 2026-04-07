@@ -211,11 +211,26 @@ app.get('/', (c) => {
       background: var(--arch-dark);
       border-right: 1px solid var(--arch-border);
       width: 250px; min-height: 100vh;
-      position: fixed; left: 0; top: 0; z-index: 100;
-      transition: transform .3s, background .25s, border-color .25s;
+      position: fixed; left: 0; top: 0; z-index: 200;
+      transition: transform .3s cubic-bezier(.4,0,.2,1), background .25s, border-color .25s;
       box-shadow: var(--arch-shadow);
+      display: flex; flex-direction: column;
     }
-    .main-content { margin-left: 250px; min-height: 100vh; }
+    /* Mobile : sidebar masquée par défaut */
+    @media (max-width: 767px) {
+      .sidebar { transform: translateX(-100%); box-shadow: var(--arch-shadow-md); }
+      .sidebar.open { transform: translateX(0); }
+    }
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0; z-index: 190;
+      background: rgba(15,23,42,.45); backdrop-filter: blur(2px);
+    }
+    .sidebar-overlay.visible { display: block; }
+    .main-content {
+      margin-left: 250px; min-height: 100vh;
+      transition: margin-left .3s;
+    }
+    @media (max-width: 767px) { .main-content { margin-left: 0; } }
 
     /* ===== SIDEBAR NAV ===== */
     .nav-section {
@@ -246,14 +261,40 @@ app.get('/', (c) => {
 
     /* ===== HEADER ===== */
     .main-header {
-      position: sticky; top: 0; z-index: 50;
+      position: sticky; top: 0; z-index: 150;
       background: var(--arch-dark);
       border-bottom: 1px solid var(--arch-border);
-      padding: 0 24px; height: 64px;
+      padding: 0 16px; height: 60px;
       display: flex; align-items: center; justify-content: space-between;
       box-shadow: var(--arch-shadow);
       transition: background .25s, border-color .25s;
+      gap: 8px;
     }
+    @media (min-width: 768px) { .main-header { padding: 0 24px; height: 64px; } }
+    /* Hamburger button — visible on mobile only */
+    .hamburger-btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 6px; flex-shrink: 0;
+      background: var(--arch-surface); border: 1.5px solid var(--arch-border);
+      cursor: pointer; color: var(--arch-muted);
+    }
+    .hamburger-btn:hover { color: var(--arch-text); }
+    @media (min-width: 768px) { .hamburger-btn { display: none; } }
+    /* Header title — truncate on small screens */
+    .header-title-area { min-width: 0; flex: 1; }
+    .header-title-area h1 { font-size: 15px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (min-width: 768px) { .header-title-area h1 { font-size: 16px; } }
+    /* Hide subtitle on very small screens */
+    .header-subtitle { font-size: 12px; color: var(--arch-muted); margin: 0; }
+    @media (max-width: 479px) { .header-subtitle { display: none; } }
+    /* Header actions */
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    @media (min-width: 768px) { .header-actions { gap: 10px; } }
+    /* Hide theme label on mobile */
+    .theme-label-text { display: none; }
+    @media (min-width: 640px) { .theme-label-text { display: inline; } }
+    /* Hide bell badge when 0 */
+    .reminder-zero { opacity: 0; }
 
     /* ===== CARDS ===== */
     .card {
@@ -341,19 +382,28 @@ app.get('/', (c) => {
       background: rgba(15,23,42,.45);
       backdrop-filter: blur(4px);
       z-index: 1000;
-      display: flex; align-items: center; justify-content: center; padding: 20px;
+      display: flex; align-items: flex-end; justify-content: center; padding: 0;
+    }
+    @media (min-width: 640px) {
+      .modal-overlay { align-items: center; padding: 20px; }
     }
     .modal {
       background: var(--arch-card);
       border: 1px solid var(--arch-border);
-      border-radius: 12px; width: 100%; max-width: 640px;
-      max-height: 90vh; overflow-y: auto;
+      border-radius: 16px 16px 0 0; width: 100%; max-width: 640px;
+      max-height: 92vh; overflow-y: auto;
       box-shadow: var(--arch-shadow-md);
     }
+    @media (min-width: 640px) {
+      .modal { border-radius: 12px; max-height: 90vh; }
+    }
     .modal-lg  { max-width: 900px; }
-    .modal-header { padding: 22px 26px 0; display: flex; justify-content: space-between; align-items: center; }
-    .modal-body   { padding: 20px 26px; }
-    .modal-footer { padding: 0 26px 22px; display: flex; gap: 10px; justify-content: flex-end; }
+    .modal-header { padding: 18px 20px 0; display: flex; justify-content: space-between; align-items: center; }
+    @media (min-width: 640px) { .modal-header { padding: 22px 26px 0; } }
+    .modal-body   { padding: 16px 20px; }
+    @media (min-width: 640px) { .modal-body { padding: 20px 26px; } }
+    .modal-footer { padding: 0 20px 18px; display: flex; gap: 10px; justify-content: flex-end; }
+    @media (min-width: 640px) { .modal-footer { padding: 0 26px 22px; } }
 
     /* ===== TOASTS ===== */
     .toast {
@@ -447,6 +497,65 @@ app.get('/', (c) => {
     .page.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 
+    /* ===== RESPONSIVE — CONTENT PADDING ===== */
+    .page-content { padding: 16px; }
+    @media (min-width: 640px) { .page-content { padding: 20px; } }
+    @media (min-width: 1024px) { .page-content { padding: 24px 28px; } }
+
+    /* ===== RESPONSIVE — STAT GRID ===== */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px; margin-bottom: 20px;
+    }
+    @media (min-width: 768px) { .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; } }
+
+    /* ===== RESPONSIVE — DASHBOARD 2-COL ===== */
+    .dash-main-grid {
+      display: grid; grid-template-columns: 1fr; gap: 16px;
+    }
+    @media (min-width: 900px) { .dash-main-grid { grid-template-columns: 2fr 1fr; gap: 24px; } }
+
+    /* ===== RESPONSIVE — DASH BOTTOM GRID ===== */
+    .dash-bottom-grid {
+      display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px;
+    }
+    @media (min-width: 640px) { .dash-bottom-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .dash-bottom-grid { grid-template-columns: repeat(3, 1fr); margin-top: 24px; } }
+
+    /* ===== RESPONSIVE — CARDS GRID ===== */
+    .cards-grid {
+      display: grid; grid-template-columns: 1fr; gap: 14px;
+    }
+    @media (min-width: 560px) { .cards-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1100px) { .cards-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    /* ===== RESPONSIVE — FORM GRID ===== */
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 480px) { .form-grid { grid-template-columns: 1fr 1fr; } }
+    .form-full { grid-column: 1 / -1; }
+
+    /* ===== RESPONSIVE — MOBILE TABLE ===== */
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    /* ===== RESPONSIVE — GANTT ===== */
+    @media (max-width: 767px) {
+      .gantt-label { width: 160px; font-size: 11px; }
+    }
+
+    /* ===== RESPONSIVE — TENDER STATS ROW ===== */
+    .tender-stats-row {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+    }
+    /* ===== RESPONSIVE — FLEX TOOLBAR ===== */
+    .toolbar-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px;
+    }
+    .toolbar-spacer { flex: 1; min-width: 0; }
+    @media (max-width: 639px) {
+      .toolbar-row .btn-primary { order: -1; width: 100%; justify-content: center; }
+    }
+
     /* ===== THEME SWITCH ===== */
     .theme-switch {
       display: flex; align-items: center; gap: 7px;
@@ -471,8 +580,11 @@ app.get('/', (c) => {
   </style>
 </head>
 <body>
+  <!-- Sidebar overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
   <!-- Sidebar -->
-  <aside class="sidebar flex flex-col" id="sidebar">
+  <aside class="sidebar" id="sidebar">
     <!-- Logo -->
     <div class="flex items-center gap-3 px-5 py-5" style="border-bottom:1px solid var(--arch-border)">
       <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -523,7 +635,7 @@ app.get('/', (c) => {
     </nav>
 
     <!-- User footer -->
-    <div class="px-4 py-4" style="border-top:1px solid var(--arch-border)">
+    <div class="px-4 py-4 mt-auto" style="border-top:1px solid var(--arch-border)">
       <div class="flex items-center gap-3">
         <div class="avatar flex-shrink-0 text-xs font-bold"
              style="background:rgba(74,108,247,.15);color:var(--arch-accent);width:36px;height:36px">SA</div>
@@ -539,36 +651,40 @@ app.get('/', (c) => {
   <main class="main-content">
     <!-- Header -->
     <header class="main-header">
+      <!-- Hamburger (mobile only) -->
+      <button class="hamburger-btn" onclick="openSidebar()" title="Menu" aria-label="Ouvrir le menu">
+        <i class="fas fa-bars" style="font-size:15px"></i>
+      </button>
       <!-- Page title -->
-      <div>
-        <h1 class="font-bold" style="font-size:16px;margin:0" id="page-title">Tableau de bord</h1>
-        <p style="font-size:12px;color:var(--arch-muted);margin:0" id="page-subtitle">Vue d'ensemble de l'agence</p>
+      <div class="header-title-area">
+        <h1 class="font-bold" id="page-title">Tableau de bord</h1>
+        <p class="header-subtitle" id="page-subtitle">Vue d'ensemble de l'agence</p>
       </div>
       <!-- Right controls -->
-      <div class="flex items-center gap-3">
+      <div class="header-actions">
         <!-- Bell -->
         <div class="relative">
           <div class="flex items-center justify-center cursor-pointer"
-               style="width:36px;height:36px;border-radius:6px;background:var(--arch-surface);border:1.5px solid var(--arch-border)">
-            <i class="fas fa-bell" style="color:var(--arch-muted);font-size:14px" id="bell-icon"></i>
+               style="width:34px;height:34px;border-radius:6px;background:var(--arch-surface);border:1.5px solid var(--arch-border)">
+            <i class="fas fa-bell" style="color:var(--arch-muted);font-size:13px" id="bell-icon"></i>
           </div>
           <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-xs flex items-center justify-center font-bold"
                 style="background:var(--arch-accent);color:#fff;font-size:10px" id="reminder-count">0</span>
         </div>
         <!-- Theme switch -->
-        <button class="theme-switch" onclick="toggleTheme()" title="Basculer thème clair/sombre">
+        <button class="theme-switch" onclick="toggleTheme()" title="Basculer thème clair/sombre" style="padding:6px 10px">
           <i id="theme-icon" class="fas fa-moon" style="font-size:12px"></i>
           <div class="switch-track"><div class="switch-thumb"></div></div>
-          <span id="theme-label" style="font-size:12px">Sombre</span>
+          <span id="theme-label" class="theme-label-text" style="font-size:12px">Sombre</span>
         </button>
         <!-- Add button -->
         <button class="btn btn-primary btn-sm" onclick="handleHeaderAdd()">
-          <i class="fas fa-plus"></i> <span id="header-add-label">Nouveau</span>
+          <i class="fas fa-plus"></i> <span class="hidden sm:inline" id="header-add-label">Nouveau</span>
         </button>
       </div>
     </header>
 
-    <div style="padding:24px 28px">
+    <div class="page-content">
       <!-- DASHBOARD -->
       <div class="page active" id="page-dashboard"></div>
 
@@ -619,6 +735,20 @@ app.get('/', (c) => {
   </style>
 
   <script>
+  // ============================================================
+  // SIDEBAR MOBILE
+  // ============================================================
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebar-overlay').classList.add('visible');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('visible');
+    document.body.style.overflow = '';
+  }
+
   // ============================================================
   // THEME MANAGEMENT
   // ============================================================
@@ -748,6 +878,8 @@ app.get('/', (c) => {
 
   function showPage(page) {
     currentPage = page;
+    // Fermer la sidebar sur mobile lors de la navigation
+    closeSidebar();
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     const el = document.getElementById('page-' + page);
@@ -825,82 +957,92 @@ app.get('/', (c) => {
       .slice(0, 4);
 
     document.getElementById('page-dashboard').innerHTML = \`
-      <div class="grid grid-cols-2 gap-4 mb-6" style="grid-template-columns:repeat(4,1fr)">
+      <!-- Stat cards — 2 cols mobile, 4 cols desktop -->
+      <div class="stat-grid">
         <div class="stat-card">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between mb-2">
             <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--arch-muted)">Projets actifs</div>
-            <i class="fas fa-building" style="color:var(--arch-blue)"></i>
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(74,108,247,.12)">
+              <i class="fas fa-building text-xs" style="color:var(--arch-blue)"></i>
+            </div>
           </div>
-          <div class="text-3xl font-bold">\${s.projects.active}</div>
+          <div class="text-2xl font-bold">\${s.projects.active}</div>
           <div class="text-xs mt-1" style="color:var(--arch-muted)">\${s.projects.total} au total</div>
           <div class="progress-bar mt-2"><div class="progress-fill" style="width:\${s.projects.total?s.projects.active/s.projects.total*100:0}%;background:var(--arch-blue)"></div></div>
         </div>
         <div class="stat-card">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between mb-2">
             <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--arch-muted)">Budget total</div>
-            <i class="fas fa-euro-sign" style="color:var(--arch-accent)"></i>
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(74,108,247,.12)">
+              <i class="fas fa-euro-sign text-xs" style="color:var(--arch-accent)"></i>
+            </div>
           </div>
-          <div class="text-2xl font-bold">\${formatCurrency(s.projects.totalBudget)}</div>
+          <div class="text-xl font-bold" style="font-size:clamp(14px,3vw,20px)">\${formatCurrency(s.projects.totalBudget)}</div>
           <div class="text-xs mt-1" style="color:var(--arch-muted)">Projets en cours</div>
         </div>
         <div class="stat-card">
-          <div class="flex items-center justify-between mb-3">
-            <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--arch-muted)">Taux de succès A/O</div>
-            <i class="fas fa-trophy" style="color:var(--arch-green)"></i>
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--arch-muted)">Taux A/O</div>
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(19,194,150,.12)">
+              <i class="fas fa-trophy text-xs" style="color:var(--arch-green)"></i>
+            </div>
           </div>
-          <div class="text-3xl font-bold" style="color:var(--arch-green)">\${s.tenders.winRate}%</div>
-          <div class="text-xs mt-1" style="color:var(--arch-muted)">\${s.tenders.won} gagnés / \${s.tenders.won+s.tenders.lost} répondus</div>
+          <div class="text-2xl font-bold" style="color:var(--arch-green)">\${s.tenders.winRate}%</div>
+          <div class="text-xs mt-1" style="color:var(--arch-muted)">\${s.tenders.won}W / \${s.tenders.won+s.tenders.lost} répondus</div>
           <div class="progress-bar mt-2"><div class="progress-fill" style="width:\${s.tenders.winRate}%;background:var(--arch-green)"></div></div>
         </div>
         <div class="stat-card">
-          <div class="flex items-center justify-between mb-3">
-            <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--arch-muted)">Rappels à venir</div>
-            <i class="fas fa-bell" style="color:var(--arch-accent)"></i>
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-xs font-semibold uppercase tracking-wide" style="color:var(--arch-muted)">Rappels</div>
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(74,108,247,.12)">
+              <i class="fas fa-bell text-xs" style="color:var(--arch-accent)"></i>
+            </div>
           </div>
-          <div class="text-3xl font-bold" style="color:var(--arch-accent)">\${s.tasks.reminders}</div>
-          <div class="text-xs mt-1" style="color:var(--arch-muted)">Dans les 14 prochains jours</div>
+          <div class="text-2xl font-bold" style="color:var(--arch-accent)">\${s.tasks.reminders}</div>
+          <div class="text-xs mt-1" style="color:var(--arch-muted)">14 prochains jours</div>
         </div>
       </div>
 
-      <div class="grid gap-6" style="grid-template-columns:2fr 1fr">
+      <!-- Main 2-col grid -->
+      <div class="dash-main-grid">
         <!-- Projets récents -->
         <div class="card">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="font-bold text-base">Projets récents</h3>
+            <h3 class="font-bold text-sm">Projets récents</h3>
             <button class="btn btn-secondary btn-sm" onclick="showPage('projects')">Voir tout <i class="fas fa-arrow-right ml-1"></i></button>
           </div>
           \${recentProjects.map(p => \`
-            <div class="table-row py-3 flex items-center gap-4 cursor-pointer" onclick="openProjectDetail('\${p.id}')">
-              <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(74,144,217,0.15)">
-                <i class="fas fa-\${p.type==='residential'?'home':p.type==='commercial'?'store':p.type==='industrial'?'industry':p.type==='public'?'landmark':'building'} text-sm" style="color:var(--arch-blue)"></i>
+            <div class="table-row py-3 flex items-center gap-3 cursor-pointer" onclick="openProjectDetail('\${p.id}')">
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(74,144,217,0.15)">
+                <i class="fas fa-\${p.type==='residential'?'home':p.type==='commercial'?'store':p.type==='industrial'?'industry':p.type==='public'?'landmark':'building'} text-xs" style="color:var(--arch-blue)"></i>
               </div>
               <div class="flex-1 min-w-0">
-                <div class="font-semibold text-sm truncate">\${p.name}</div>
+                <div class="font-semibold text-xs truncate">\${p.name}</div>
                 <div class="text-xs truncate" style="color:var(--arch-muted)">\${p.client}</div>
               </div>
-              <div>\${badge(p.status)}</div>
-              <div class="text-sm font-medium">\${formatCurrency(p.budget)}</div>
+              <div class="hidden sm:block">\${badge(p.status)}</div>
+              <div class="text-xs font-medium hidden sm:block">\${formatCurrency(p.budget)}</div>
             </div>
           \`).join('')}
         </div>
 
         <!-- Statuts projets + rappels -->
-        <div class="flex flex-col gap-4">
+        <div style="display:flex;flex-direction:column;gap:14px">
           <div class="card">
-            <h3 class="font-bold text-base mb-3">Statuts des projets</h3>
-            <canvas id="statusChart" height="180"></canvas>
+            <h3 class="font-bold text-sm mb-3">Statuts des projets</h3>
+            <canvas id="statusChart" height="160"></canvas>
           </div>
           <div class="card">
-            <h3 class="font-bold text-base mb-3"><i class="fas fa-bell mr-2" style="color:var(--arch-accent)"></i>Prochains rappels</h3>
+            <h3 class="font-bold text-sm mb-3"><i class="fas fa-bell mr-2" style="color:var(--arch-accent)"></i>Prochains rappels</h3>
             \${upcomingReminders.length === 0 ? '<p class="text-xs" style="color:var(--arch-muted)">Aucun rappel dans les 14 prochains jours</p>' :
               upcomingReminders.map(t => \`
-                <div class="flex items-start gap-3 mb-3">
-                  <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(74,108,247,0.12)">
-                    <i class="fas fa-\${t.milestone?'diamond':'clock'} text-xs" style="color:var(--arch-accent)"></i>
+                <div class="flex items-start gap-2 mb-3">
+                  <div class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(74,108,247,0.12)">
+                    <i class="fas fa-clock" style="font-size:10px;color:var(--arch-accent)"></i>
                   </div>
-                  <div>
-                    <div class="text-xs font-semibold">\${t.title}</div>
-                    <div class="text-xs" style="color:var(--arch-muted)">\${t.reminder}</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold truncate">\${t.title}</div>
+                    <div class="text-xs" style="color:var(--arch-muted)">\${t.reminder||''}</div>
                     <div class="text-xs mt-0.5" style="color:var(--arch-accent)">\${formatDate(t.reminderDate)}</div>
                   </div>
                 </div>
@@ -909,14 +1051,15 @@ app.get('/', (c) => {
         </div>
       </div>
 
-      <div class="grid gap-4 mt-6" style="grid-template-columns:repeat(3,1fr)">
+      <!-- Bottom 3-col grid -->
+      <div class="dash-bottom-grid">
         <div class="card">
-          <h3 class="font-bold text-base mb-3">Équipe</h3>
+          <h3 class="font-bold text-sm mb-3">Équipe</h3>
           \${state.team.slice(0,4).map(m => \`
             <div class="flex items-center gap-3 mb-3">
               <div class="avatar text-white text-xs" style="background:\${avatarBg(m.avatar||m.firstName)}">\${m.avatar||m.firstName[0]+m.lastName[0]}</div>
               <div class="flex-1 min-w-0">
-                <div class="text-sm font-medium truncate">\${m.firstName} \${m.lastName}</div>
+                <div class="text-xs font-medium truncate">\${m.firstName} \${m.lastName}</div>
                 <div class="text-xs" style="color:var(--arch-muted)">\${STATUS_LABELS[m.role]||m.role}</div>
               </div>
               \${badge(m.availability)}
@@ -925,21 +1068,21 @@ app.get('/', (c) => {
           <button class="btn btn-secondary btn-sm w-full mt-1" onclick="showPage('team')">Voir toute l'équipe</button>
         </div>
         <div class="card">
-          <h3 class="font-bold text-base mb-3">Appels d'offres</h3>
-          <div class="grid grid-cols-2 gap-3 mb-3">
-            <div class="card-sm text-center"><div class="text-2xl font-bold" style="color:var(--arch-green)">\${s.tenders.won}</div><div class="text-xs" style="color:var(--arch-muted)">Gagnés</div></div>
-            <div class="card-sm text-center"><div class="text-2xl font-bold" style="color:var(--arch-red)">\${s.tenders.lost}</div><div class="text-xs" style="color:var(--arch-muted)">Perdus</div></div>
-            <div class="card-sm text-center"><div class="text-2xl font-bold" style="color:var(--arch-accent)">\${s.tenders.pending}</div><div class="text-xs" style="color:var(--arch-muted)">En cours</div></div>
-            <div class="card-sm text-center"><div class="text-2xl font-bold">\${s.tenders.total}</div><div class="text-xs" style="color:var(--arch-muted)">Total</div></div>
+          <h3 class="font-bold text-sm mb-3">Appels d'offres</h3>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div class="card-sm text-center"><div class="text-xl font-bold" style="color:var(--arch-green)">\${s.tenders.won}</div><div class="text-xs" style="color:var(--arch-muted)">Gagnés</div></div>
+            <div class="card-sm text-center"><div class="text-xl font-bold" style="color:var(--arch-red)">\${s.tenders.lost}</div><div class="text-xs" style="color:var(--arch-muted)">Perdus</div></div>
+            <div class="card-sm text-center"><div class="text-xl font-bold" style="color:var(--arch-accent)">\${s.tenders.pending}</div><div class="text-xs" style="color:var(--arch-muted)">En cours</div></div>
+            <div class="card-sm text-center"><div class="text-xl font-bold">\${s.tenders.total}</div><div class="text-xs" style="color:var(--arch-muted)">Total</div></div>
           </div>
           <button class="btn btn-secondary btn-sm w-full" onclick="showPage('tenders')">Gérer les A/O</button>
         </div>
         <div class="card">
-          <h3 class="font-bold text-base mb-3">Contacts</h3>
+          <h3 class="font-bold text-sm mb-3">Contacts</h3>
           <div class="space-y-2">
             \${Object.entries(s.contacts.byType).filter(([k,v])=>v>0).map(([k,v]) => \`
               <div class="flex items-center justify-between">
-                <span class="text-sm">\${badge(k)}</span>
+                <span class="text-xs">\${badge(k)}</span>
                 <span class="font-bold text-sm">\${v}</span>
               </div>
             \`).join('')}
@@ -979,16 +1122,16 @@ app.get('/', (c) => {
       p.client.toLowerCase().includes(projectFilter.toLowerCase())
     );
     document.getElementById('page-projects').innerHTML = \`
-      <div class="flex items-center gap-3 mb-5">
-        <input type="text" class="input-field" style="max-width:280px" placeholder="Rechercher un projet..." oninput="projectFilter=this.value;renderProjects()" value="\${projectFilter}">
-        <select class="input-field" style="max-width:180px" onchange="projectFilter=this.value;renderProjects()">
+      <div class="toolbar-row">
+        <input type="text" class="input-field" style="max-width:260px;flex:1" placeholder="Rechercher un projet..." oninput="projectFilter=this.value;renderProjects()" value="\${projectFilter}">
+        <select class="input-field" style="max-width:170px" onchange="projectFilter=this.value;renderProjects()">
           <option value="">Tous les statuts</option>
           \${['prospect','tender','design','permits','construction','completed','archived'].map(s=>\`<option value="\${s}" \${projectFilter===s?'selected':''}>\${STATUS_LABELS[s]}</option>\`).join('')}
         </select>
-        <div style="flex:1"></div>
-        <button class="btn btn-primary" onclick="openProjectModal()"><i class="fas fa-plus"></i> Nouveau projet</button>
+        <div class="toolbar-spacer"></div>
+        <button class="btn btn-primary" onclick="openProjectModal()"><i class="fas fa-plus"></i> <span class="hidden sm:inline">Nouveau projet</span><span class="sm:hidden">Projet</span></button>
       </div>
-      <div class="grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">
+      <div class="cards-grid">
         \${filtered.map(p => \`
           <div class="card cursor-pointer hover:border-opacity-60" style="border-color:var(--arch-border);transition:border 0.2s" onclick="openProjectDetail('\${p.id}')">
             <div class="flex items-start justify-between mb-3">
@@ -1082,8 +1225,8 @@ app.get('/', (c) => {
             <button onclick="closeModal()" class="btn btn-secondary btn-sm"><i class="fas fa-times"></i></button></div>
           <div class="modal-body">
             <form id="project-form">
-              <div class="grid gap-4" style="grid-template-columns:1fr 1fr">
-                <div style="grid-column:1/-1"><div class="label">Nom du projet *</div><input class="input-field" name="name" required value="\${p?.name||''}"></div>
+              <div class="form-grid">
+                <div class="form-full"><div class="label">Nom du projet *</div><input class="input-field" name="name" required value="\${p?.name||''}"></div>
                 <div><div class="label">Client *</div><input class="input-field" name="client" required value="\${p?.client||''}"></div>
                 <div><div class="label">Budget (€)</div><input class="input-field" type="number" name="budget" value="\${p?.budget||''}"></div>
                 <div><div class="label">Type</div><select class="input-field" name="type">
@@ -1094,9 +1237,9 @@ app.get('/', (c) => {
                 </select></div>
                 <div><div class="label">Date de début</div><input class="input-field" type="date" name="startDate" value="\${formatDateInput(p?.startDate)}"></div>
                 <div><div class="label">Date de fin</div><input class="input-field" type="date" name="endDate" value="\${formatDateInput(p?.endDate)}"></div>
-                <div style="grid-column:1/-1"><div class="label">Adresse</div><input class="input-field" name="address" value="\${p?.address||''}"></div>
-                <div style="grid-column:1/-1"><div class="label">Description</div><textarea class="input-field" name="description">\${p?.description||''}</textarea></div>
-                <div style="grid-column:1/-1"><div class="label">Membres de l'équipe</div>
+                <div class="form-full"><div class="label">Adresse</div><input class="input-field" name="address" value="\${p?.address||''}"></div>
+                <div class="form-full"><div class="label">Description</div><textarea class="input-field" name="description">\${p?.description||''}</textarea></div>
+                <div class="form-full"><div class="label">Membres de l'équipe</div>
                   <div class="flex flex-wrap gap-2">
                     \${members.map(m => \`<label class="flex items-center gap-2 cursor-pointer p-2 rounded" style="background:var(--arch-surface)">
                       <input type="checkbox" name="teamIds" value="\${m.id}" \${(p?.teamIds||[]).includes(m.id)?'checked':''}>
@@ -1173,15 +1316,15 @@ app.get('/', (c) => {
       lost: state.tenders.filter(t=>t.status==='lost')
     };
     container.innerHTML = tenderTabHeader('myao') + \`
-      <div class="flex justify-between items-center mb-5">
-        <div class="flex gap-3">
-          <div class="card-sm text-center px-4"><div class="text-xl font-bold" style="color:var(--arch-green)">\${cols.won.length}</div><div class="text-xs" style="color:var(--arch-muted)">Gagnés</div></div>
-          <div class="card-sm text-center px-4"><div class="text-xl font-bold" style="color:var(--arch-red)">\${cols.lost.length}</div><div class="text-xs" style="color:var(--arch-muted)">Perdus</div></div>
-          <div class="card-sm text-center px-4"><div class="text-xl font-bold" style="color:var(--arch-accent)">\${cols.draft.length+cols.submitted.length+cols.pending.length}</div><div class="text-xs" style="color:var(--arch-muted)">En cours</div></div>
+      <div class="toolbar-row">
+        <div class="tender-stats-row" style="margin:0;flex:1">
+          <div class="card-sm text-center px-3"><div class="text-lg font-bold" style="color:var(--arch-green)">\${cols.won.length}</div><div class="text-xs" style="color:var(--arch-muted)">Gagnés</div></div>
+          <div class="card-sm text-center px-3"><div class="text-lg font-bold" style="color:var(--arch-red)">\${cols.lost.length}</div><div class="text-xs" style="color:var(--arch-muted)">Perdus</div></div>
+          <div class="card-sm text-center px-3"><div class="text-lg font-bold" style="color:var(--arch-accent)">\${cols.draft.length+cols.submitted.length+cols.pending.length}</div><div class="text-xs" style="color:var(--arch-muted)">En cours</div></div>
         </div>
-        <button class="btn btn-primary" onclick="openTenderModal()"><i class="fas fa-plus"></i> Nouvel appel d'offres</button>
+        <button class="btn btn-primary" onclick="openTenderModal()"><i class="fas fa-plus"></i> <span class="hidden sm:inline">Nouvel appel d'offres</span><span class="sm:hidden">A/O</span></button>
       </div>
-      <div class="grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
+      <div class="cards-grid">
         \${state.tenders.map(t => \`
           <div class="card">
             <div class="flex items-start justify-between mb-3">
@@ -1474,9 +1617,9 @@ app.get('/', (c) => {
             <button onclick="closeModal()" class="btn btn-secondary btn-sm"><i class="fas fa-times"></i></button></div>
           <div class="modal-body">
             <form id="tender-form">
-              <div class="grid gap-4" style="grid-template-columns:1fr 1fr">
-                <div style="grid-column:1/-1"><div class="label">Nom du projet *</div><input class="input-field" name="projectName" required value="\${t?.projectName||pf.projectName||''}"></div>
-                <div style="grid-column:1/-1"><div class="label">Client *</div><input class="input-field" name="client" required value="\${t?.client||pf.client||''}"></div>
+              <div class="form-grid">
+                <div class="form-full"><div class="label">Nom du projet *</div><input class="input-field" name="projectName" required value="\${t?.projectName||pf.projectName||''}"></div>
+                <div class="form-full"><div class="label">Client *</div><input class="input-field" name="client" required value="\${t?.client||pf.client||''}"></div>
                 <div><div class="label">Honoraires estimés (€)</div><input class="input-field" type="number" name="estimatedFee" value="\${t?.estimatedFee||''}"></div>
                 <div><div class="label">Nombre de concurrents</div><input class="input-field" type="number" name="competitorCount" value="\${t?.competitorCount||0}"></div>
                 <div><div class="label">Date limite</div><input class="input-field" type="date" name="deadline" value="\${formatDateInput(t?.deadline||pf.deadline)}"></div>
@@ -1488,7 +1631,7 @@ app.get('/', (c) => {
                   <option value="">Aucun</option>
                   \${state.projects.map(p=>\`<option value="\${p.id}" \${t?.projectId===p.id?'selected':''}>\${p.name}</option>\`).join('')}
                 </select></div>
-                <div style="grid-column:1/-1"><div class="label">Notes</div><textarea class="input-field" name="notes">\${t?.notes||pf.notes||''}</textarea></div>
+                <div class="form-full"><div class="label">Notes</div><textarea class="input-field" name="notes">\${t?.notes||pf.notes||''}</textarea></div>
               </div>
             </form>
           </div>
@@ -1728,11 +1871,12 @@ app.get('/', (c) => {
   // ============================================================
   function renderTeam() {
     document.getElementById('page-team').innerHTML = \`
-      <div class="flex justify-between items-center mb-5">
+      <div class="toolbar-row">
         <div class="text-sm" style="color:var(--arch-muted)">\${state.team.length} membre(s) dans l'équipe</div>
-        <button class="btn btn-primary" onclick="openTeamModal()"><i class="fas fa-plus"></i> Nouveau membre</button>
+        <div class="toolbar-spacer"></div>
+        <button class="btn btn-primary" onclick="openTeamModal()"><i class="fas fa-plus"></i> <span class="hidden sm:inline">Nouveau membre</span><span class="sm:hidden">Membre</span></button>
       </div>
-      <div class="grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+      <div class="cards-grid">
         \${state.team.map(m => {
           const memberProjects = state.projects.filter(p => m.projectIds.includes(p.id));
           return \`
@@ -1769,7 +1913,7 @@ app.get('/', (c) => {
             <button onclick="closeModal()" class="btn btn-secondary btn-sm"><i class="fas fa-times"></i></button></div>
           <div class="modal-body">
             <form id="team-form">
-              <div class="grid gap-4" style="grid-template-columns:1fr 1fr">
+              <div class="form-grid">
                 <div><div class="label">Prénom *</div><input class="input-field" name="firstName" required value="\${m?.firstName||''}"></div>
                 <div><div class="label">Nom *</div><input class="input-field" name="lastName" required value="\${m?.lastName||''}"></div>
                 <div><div class="label">Rôle</div><select class="input-field" name="role">
@@ -1780,8 +1924,8 @@ app.get('/', (c) => {
                 </select></div>
                 <div><div class="label">Email</div><input class="input-field" type="email" name="email" value="\${m?.email||''}"></div>
                 <div><div class="label">Téléphone</div><input class="input-field" name="phone" value="\${m?.phone||''}"></div>
-                <div style="grid-column:1/-1"><div class="label">Spécialisation</div><input class="input-field" name="specialization" value="\${m?.specialization||''}"></div>
-                <div style="grid-column:1/-1"><div class="label">Initiales (avatar)</div><input class="input-field" name="avatar" maxlength="2" value="\${m?.avatar||''}" placeholder="ex: SA"></div>
+                <div class="form-full"><div class="label">Spécialisation</div><input class="input-field" name="specialization" value="\${m?.specialization||''}"></div>
+                <div class="form-full"><div class="label">Initiales (avatar)</div><input class="input-field" name="avatar" maxlength="2" value="\${m?.avatar||''}" placeholder="ex: SA"></div>
               </div>
             </form>
           </div>
@@ -1975,8 +2119,8 @@ app.get('/', (c) => {
             <button onclick="closeModal()" class="btn btn-secondary btn-sm"><i class="fas fa-times"></i></button></div>
           <div class="modal-body">
             <form id="task-form">
-              <div class="grid gap-4" style="grid-template-columns:1fr 1fr">
-                <div style="grid-column:1/-1"><div class="label">Titre *</div><input class="input-field" name="title" required value="\${t?.title||''}"></div>
+              <div class="form-grid">
+                <div class="form-full"><div class="label">Titre *</div><input class="input-field" name="title" required value="\${t?.title||''}"></div>
                 <div><div class="label">Projet</div><select class="input-field" name="projectId">
                   <option value="">Aucun</option>
                   \${state.projects.map(p=>\`<option value="\${p.id}" \${t?.projectId===p.id?'selected':''}>\${p.name}</option>\`).join('')}
@@ -1993,7 +2137,7 @@ app.get('/', (c) => {
                 <div class="flex items-center gap-3"><input type="checkbox" id="milestone-cb" name="milestone" \${t?.milestone?'checked':''}>
                   <label for="milestone-cb" class="label mb-0 cursor-pointer">C'est un jalon (milestone)</label></div>
                 <div><div class="label">Couleur</div><input type="color" class="input-field" name="color" value="\${t?.color||'#4a90d9'}" style="height:40px;padding:4px"></div>
-                <div style="grid-column:1/-1"><div class="label">Description</div><textarea class="input-field" name="description">\${t?.description||''}</textarea></div>
+                <div class="form-full"><div class="label">Description</div><textarea class="input-field" name="description">\${t?.description||''}</textarea></div>
                 <div style="grid-column:1/-1;border-top:1px solid var(--arch-border);padding-top:12px">
                   <div class="font-semibold text-sm mb-2" style="color:var(--arch-accent)"><i class="fas fa-bell mr-2"></i>Rappel / Alerte</div>
                   <div class="grid gap-4" style="grid-template-columns:1fr 1fr">
@@ -2001,7 +2145,7 @@ app.get('/', (c) => {
                     <div><div class="label">Message du rappel</div><input class="input-field" name="reminder" value="\${t?.reminder||''}" placeholder="ex: Préparer maquette 3D"></div>
                   </div>
                 </div>
-                <div style="grid-column:1/-1"><div class="label">Assignés</div>
+                <div class="form-full"><div class="label">Assignés</div>
                   <div class="flex flex-wrap gap-2">
                     \${state.team.map(m => \`<label class="flex items-center gap-2 cursor-pointer p-2 rounded" style="background:var(--arch-surface)">
                       <input type="checkbox" name="assigneeIds" value="\${m.id}" \${(t?.assigneeIds||[]).includes(m.id)?'checked':''}>
@@ -2112,10 +2256,10 @@ app.get('/', (c) => {
             <button onclick="closeModal()" class="btn btn-secondary btn-sm"><i class="fas fa-times"></i></button></div>
           <div class="modal-body">
             <form id="contact-form">
-              <div class="grid gap-4" style="grid-template-columns:1fr 1fr">
+              <div class="form-grid">
                 <div><div class="label">Prénom *</div><input class="input-field" name="firstName" required value="\${c?.firstName||''}"></div>
                 <div><div class="label">Nom *</div><input class="input-field" name="lastName" required value="\${c?.lastName||''}"></div>
-                <div style="grid-column:1/-1"><div class="label">Société</div><input class="input-field" name="company" value="\${c?.company||''}"></div>
+                <div class="form-full"><div class="label">Société</div><input class="input-field" name="company" value="\${c?.company||''}"></div>
                 <div><div class="label">Type</div><select class="input-field" name="type">
                   \${['client','contractor','consultant','supplier','authority','other'].map(t=>\`<option value="\${t}" \${(c?.type||'client')===t?'selected':''}>\${STATUS_LABELS[t]||t}</option>\`).join('')}
                 </select></div>
@@ -2125,8 +2269,8 @@ app.get('/', (c) => {
                 <div><div class="label">Adresse</div><input class="input-field" name="address" value="\${c?.address||''}"></div>
                 <div><div class="label">Ville</div><input class="input-field" name="city" value="\${c?.city||''}"></div>
                 <div><div class="label">Pays</div><input class="input-field" name="country" value="\${c?.country||'France'}"></div>
-                <div style="grid-column:1/-1"><div class="label">Tags (séparés par des virgules)</div><input class="input-field" name="tags" value="\${(c?.tags||[]).join(', ')}" placeholder="ex: VIP, Résidentiel, Fidèle"></div>
-                <div style="grid-column:1/-1"><div class="label">Notes</div><textarea class="input-field" name="notes">\${c?.notes||''}</textarea></div>
+                <div class="form-full"><div class="label">Tags (séparés par des virgules)</div><input class="input-field" name="tags" value="\${(c?.tags||[]).join(', ')}" placeholder="ex: VIP, Résidentiel, Fidèle"></div>
+                <div class="form-full"><div class="label">Notes</div><textarea class="input-field" name="notes">\${c?.notes||''}</textarea></div>
               </div>
             </form>
           </div>
